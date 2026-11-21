@@ -1,0 +1,95 @@
+# Inkling 2 Mini on an RTX 5090 Laptop GPU (24 GB)
+
+How to serve Thinking Machines' [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) fast and with a very long context on one **24 GB Blackwell GPU**. We measured everything on an RTX 5090 Laptop GPU: the mobile GB203 chip with 24 GB GDDR7, 896 GB/s and a 175 W cap. The model is a looped 26B MoE with 3.4B active parameters (5.4B with its three passes), a 1M-token native context and image input. Other 24 GB `sm_120` cards should behave alike, but we haven't tested any.
+
+The serving setup is [NInfer-all](https://github.com/iamwavecut/ninfer-all) with [one patch from this repo](patches/ninfer-all), and Unsloth's UD-IQ4_XS weights imported without requantizing.
+
+| Same GPU, one request | llama.cpp: Unsloth's Inkling build + our 5 patches | NInfer-all 2026-11-21.2 as released | **This repo: NInfer-all + patch** |
+|---|---:|---:|---:|
+| Context that fits | 512K (Q4_K_XL); 1M with 3-bit weights | ~210K (F16 KV only) | **736K with images; 1M experimental** |
+| Prefill, 2K / 10K-token prompt | 1,897 / 1,618 tok/s | 3,263 / 2,630 | **3,223 / 2,907** |
+| Decode, short chat | 80 tok/s | 122 | **121** |
+| Prefill, ~124K-token prompt (average) | 1,297 (120K, f16 KV) | 652 | **1,767** |
+| Prefill, ~387K-token prompt (average) | 704 (470K) | does not fit | **1,445 (4.5 min)** |
+| Decode deep in the context | 39 at 230K, 26 at 470K | 58 at 124K | **78 at 124K, 48 at 387K** |
+| KV-cache quality cost (mean NLL) | q4_0: KLD +0.0036 | none (F16) | **+0.05% (4-bit), +0.03% (8-bit)** |
+
+The llama.cpp column is the best llama.cpp we built. Unsloth's released builds run out of memory between 64K and 128K. The rows at 2K/10K use the same IQ4_XS weights in every column. The long-prompt rows are retrieval runs, and every answer was exact. The released NInfer-all can't hold a long context, so its long-prompt numbers come from our 8-bit KV build before the other two changes; the attention kernels were the released ones. The raw data is in [`results/`](results/).
+
+## What we found
+
+1. **Only llama.cpp forks and NInfer-all run Inkling 2 Mini in 24 GB today.**
+   - vLLM ([#69028](https://github.com/vllm-project/vllm/pull/69028)) and SGLang ([#51926](https://github.com/sgl-project/sglang/pull/51926)) support is unmerged.
+   - They load the native 19.5 GB checkpoint.
+   - SGLang's verified recipe for a 32 GB RTX 5090 already caps the context at 64K.
+2. **llama.cpp: the relative-position bias is the memory trap.** Unsloth's release builds materialise a dense bias over the whole cache, which comes to 26 GB at 262K.
+   - Unsloth's unreleased PRs #385 and #386 fix most of it.
+   - Our [five patches](patches/llama.cpp) do the rest. They allow banded flash attention on quantized KV with in-kernel dequantization, and build the band mask once per graph instead of once per layer. At 256K that cuts the compute buffer from 2,394 to 377 MiB.
+   - The result is **512K** with Q4_K_XL and q4_0 KV, and **1M** with IQ3_XXS and q4_0. At 968K tokens all three planted facts came back exact. Details: [research/2026-11-20-llama-cpp-night.md](research/2026-11-20-llama-cpp-night.md).
+3. **NInfer-all is 1.5–1.7× faster than that llama.cpp, but only up to about 200K.** Its Inkling executor keeps the KV cache in F16. Its prompt attention is a scalar kernel whose cost grows with the square of the context: a 387K prompt (with 8-bit KV) averaged 251 tok/s and took 26 minutes.
+4. **4- and 8-bit KV for the 8 global visits** (`NINFER_INKLING_KV_Q4=1` / `_Q8=1`).
+   - The format is llama.cpp's q8_0 or q4_0 block, written in the K/V kernel and dequantized into the attention kernel's shared-memory tile. 8-bit is 17 KiB a token instead of 32; 4-bit is 9 KiB.
+   - The 4-bit cache rotates K, V and Q with a 128-point Walsh-Hadamard transform. There is no RoPE, so q·k is unchanged, and the attention output is rotated back.
+   - Mean NLL over 131K tokens (English fiction, Swedish Wikipedia, code; 32K windows) against F16: **+0.026% (8-bit), +0.051% (4-bit), +0.095% (4-bit without rotation).**
+5. **Far keys on tensor cores.**
+   - In a prompt chunk, every key more than 1,024 positions before the chunk is past Inkling's relative-bias table: there the score is a plain q·k and every key is visible.
+   - Those keys now go through an m16n8k16 FlashAttention-style kernel (F16 inputs, FP32 accumulation, exp2 online softmax).
+   - The nearby keys stay in the original kernel, with the bias. NInfer's own split-combine kernel merges the two parts, adding the sink and the gate.
+   - Long prompts are **5× faster** (387K: 251 to 1,248 tok/s), and NLL matches the scalar path within rounding (64K windows: 1.43320 against 1.43349).
+6. **More decode splits.** The executor split a decode step's global attention into 20 key ranges on this 82-SM card, which left most of it idle at long context. With `NINFER_INKLING_DECODE_SPLITS=128`, decode at 124K goes from 58 to 78 tok/s and at 387K from 28 to 48, with no cost at short context.
+7. **The DSpark drafter doesn't pay here.**
+   - In llama.cpp it loses at every depth: 52–68 against 71–73 tok/s.
+   - In NInfer-all it gains little at the release's temperature 1.0, judging by the author's measurements.
+   - Its own full-context F16 cache costs about 4 KiB a token, which on this card is the difference between 425K and 311K at 8-bit KV.
+   - We serve without it.
+8. **1M on NInfer-all is experimental.**
+   - With 4-bit KV and `--expert-residency host`, the experts live in pinned host memory with an elastic GPU cache: all of them stay on the GPU while the context is short, and the cache shrinks as the KV grows. Short-chat decode drops only from 122 to 114 tok/s.
+   - A 968K-token prompt read at 798 tok/s (20 min, against llama.cpp's 37 min) and decoded at 23.6 tok/s. But the model didn't answer: its thinking drifted into repeating the document until the loop guard stopped it.
+   - The same mode answered exactly at 387K, so the failure lies past 387K and is not yet understood. For 1M answers that must be right, use the llama.cpp profile.
+
+## The model, briefly
+
+- **Speed and quality on agent work.** It is fast and strong on agent and coding work. On [Thinking Machines' benchmarks](https://huggingface.co/thinkingmachines/Inkling-2-Mini) it is about level with Qwen3.8-27B and far ahead of Gemma 4 31B.
+- **Our test set, against Muse Glimmer 30B** (the battery we used for Muse Glimmer; [results/quality.md](results/quality.md)):
+  - Inkling matches it on maths, logic, facts, code and Swedish grammar, at 128/129 auto-graded items.
+  - It says "I don't know" about made-up subjects 8 times out of 9.
+  - It loses a blind Swedish writing comparison 3–9: its Swedish is correct but sounds translated.
+- **It thinks long and sometimes loops.** Serve it with `--reasoning-loop conclude` (NInfer-all), and cap output tokens on other engines.
+- **It reads some planted secrets as credentials.** Asked to retrieve an "access code" from a long document, it sometimes refused. Our retrieval tests plant "catalog numbers" instead.
+
+## Build it
+
+[BUILD.md](BUILD.md) walks through it:
+
+1. CUDA 13.2.2 or newer. 13.2.0 and 13.2.1 miscompile some ggml kernels for `sm_120a`.
+2. NInfer-all at the pinned release with the patch.
+3. The model files at pinned revisions, converted to a NInfer artifact.
+4. The serving unit.
+
+Optional extras: the llama.cpp profiles for 512K and 1M, and a small patch that lets a NInfer-based web panel read NInfer-all's model and metrics formats.
+
+| Path | What it is |
+|---|---|
+| [`patches/ninfer-all/`](patches/ninfer-all) | 4/8-bit KV, tensor-core far keys, decode splits (one commit, `git am`) |
+| [`patches/llama.cpp/`](patches/llama.cpp) | The pinned PR list for Unsloth's mix and our five banded-attention patches |
+| [`patches/ninfer-webui/`](patches/ninfer-webui) | Image capability and metrics compatibility for a NInfer web panel |
+| [`scripts/`](scripts) | System setup, download, build, convert, serve |
+| [`config/systemd/`](config/systemd) | Serving units: NInfer-all 736K, NInfer-all 1M (experimental), llama.cpp 256K / 512K / 1M |
+| [`bench/`](bench) | Speed, fit, KLD, retrieval, image and quality tests |
+| [`results/`](results) | Measurements behind every number here |
+| [`research/`](research) | Engine survey, architecture and long-context notes, the two working reports |
+
+## Caveats
+
+- **One card, one request.** These numbers come from a 175 W mobile GB203 serving one request at a time. Desktop cards have more bandwidth and power. NInfer-all's author measured a desktop RTX 5090 at 182 tok/s decode.
+- **Retrieval is single-fact.** Every long-context test plants three facts and asks for one. Inkling's own MRCR score (several look-alike facts at 256K–512K) is 46%, so don't expect perfect recall of near-duplicates at length.
+- **Prefix reuse differs between engines.** NInfer-all resumes from states kept at turn boundaries, so a growing conversation is reused. A different question at the end of the same long user message is read again from the start; llama.cpp reuses it.
+- **The patches are ours,** not upstream's. Each new path can be switched off with an environment variable (`NINFER_INKLING_FAR=0`, `NINFER_INKLING_KV_ROT=0`, or no `NINFER_INKLING_KV_*` at all), which gives the released behaviour.
+
+## Credits
+
+- [Thinking Machines](https://huggingface.co/thinkingmachines/Inkling-2-Mini) for Inkling 2 Mini and its DSpark drafter.
+- [Unsloth](https://huggingface.co/unsloth/Inkling-2-Mini-GGUF) for the GGUFs and their [llama.cpp](https://github.com/unslothai/llama.cpp) support, including PRs #385 and #386.
+- [NInfer-all](https://github.com/iamwavecut/ninfer-all) by iamwavecut and the NInfer line it consolidates.
+- [llama.cpp](https://github.com/ggml-org/llama.cpp) and its contributors.
+- [Project Gutenberg](https://www.gutenberg.org) for the long-context haystack, and Wikipedia for the Swedish evaluation text.

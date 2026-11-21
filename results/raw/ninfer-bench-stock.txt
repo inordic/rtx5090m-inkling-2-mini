@@ -1,0 +1,25 @@
+== ninfer_bench (/opt/inkling/engine/ninfer-all-395ce8b/ninfer_bench)
+[ninfer_bench] loading /opt/models/inkling/ninfer/Inkling-2-Mini-UD-IQ4_XS-ninfer-v3.ninfer (max_context=12288, kv_cache=bf16)
+[engine] calibrating routes for nvidia-geforce-rtx-5090-laptop-gpu-sm120 (82 SMs)
+[engine] device profile nvidia-geforce-rtx-5090-laptop-gpu-sm120: 120 routed keys (calibration)
+[engine] Inkling 2: 1 sequence(s), prompt chunks of 2048 tokens, F16 KV 608 MiB, workspace 1253 MiB
+[ninfer_bench] test 1/4 pp2048: warmup=1 reps=3
+[ninfer_bench] test 2/4 pp10000: warmup=1 reps=3
+[ninfer_bench] test 3/4 tg128: warmup=1 reps=3
+[ninfer_bench] test 4/4 pp10000+tg128: warmup=1 reps=3
+ninfer_bench product throughput report
+  architecture: Inkling2ForCausalLM
+  model:      Inkling-2-Mini-UD-IQ4_XS
+  gpu:        NVIDIA GeForce RTX 5090 Laptop GPU (device 0)
+  cuda:       runtime 13.2, driver 13.2
+  artifact:   /opt/models/inkling/ninfer/Inkling-2-Mini-UD-IQ4_XS-ninfer-v3.ninfer (16790806016 bytes)
+  load:       135.191 s, upload 2.64316 s, read 14.67 GiB, H2D 14.65 GiB, staging peak 512.0 MiB
+  memory:     weights 14.65 GiB, sequence 608.0 MiB, workspace 1.22 GiB, Vision handoff disabled (within workspace), graph allowance -, KV payload 608.0 MiB
+  corpus:     bench/fixtures/bench_corpus.ids (65536 tokens)
+  config:     max_context=12288 rope_yarn_factor=1 prefill_chunk=0 fast_prefill_kernel=off kv_cache=bf16 experts=device embedding=device spec=none draft_tokens=0 ngram_draft_tokens=0 ngram_min_match=12 proposal_head=auto decode_path=cuda_graph graph_prime=3 outputs repetitions=3 warmup=1
+
+test           n_prompt  n_gen        prefill t/s  decode out t/s  decode eng t/s  spec acc  spec round/fb  ngram acc/draft/round  work peak
+pp2048             2048      0  3262.86 ± 110.27               -               -       n/a            n/a                  0/0/0          -
+pp10000           10000      0    2629.75 ± 3.97               -               -       n/a            n/a                  0/0/0          -
+tg128                 0    128                  -  122.37 ± 0.03  122.37 ± 0.03       n/a            n/a                  0/0/0          -
+pp10000+tg128     10000    128   2614.76 ± 10.44  108.85 ± 0.11  108.85 ± 0.11       n/a            n/a                  0/0/0          -

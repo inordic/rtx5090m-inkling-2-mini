@@ -1,0 +1,11 @@
+== ppl-Q4-1: 1.446308 4.247403 score rate: 1109.0 tok/s
+== ppl-Q4-1_ROT-0: 1.446933 4.250060 score rate: 1101.6 tok/s
+== ppl-Q8-1: 1.445946 4.245866 score rate: 1130.4 tok/s
+== ppl-q80: 1.445565 4.244249 score rate: 1150.8 tok/s
+== ppl-q81: 1.445946 4.245866 score rate: 1111.8 tok/s
+== ppl64-FAR-0_KV_Q8-1: 1.433492 4.193318 score rate: 811.0 tok/s
+== ppl64-FAR-1_KV_Q8-1: 1.433201 4.192095 score rate: 1423.1 tok/s
+== pplfar-FAR-0: 1.445565 4.244249 score rate: 1125.5 tok/s
+== pplfar-FAR-1: 1.446106 4.246545 score rate: 1564.3 tok/s
+== pplfar-FAR-1_KV_Q4-1: 1.446458 4.248040 score rate: 1524.3 tok/s
+== pplfar-FAR-1_KV_Q8-1: 1.445736 4.244977 score rate: 1522.4 tok/s

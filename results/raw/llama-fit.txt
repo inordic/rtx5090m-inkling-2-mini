@@ -1,0 +1,36 @@
+23:42:46 Q4_K_XL c=524288 kv=q8_0  | model 16332.37 kv ? compute ? MiB | nvidia-smi 2 MiB | DOWN: 0.01.873.184 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 8704.00 MiB on devic
+23:42:53 Q4_K_XL c=524288 kv=q4_0  | model 16332.37 kv 4675.50 compute ? MiB | nvidia-smi 2 MiB | DOWN: 0.01.855.202 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 6752.12 MiB on devic
+23:43:00 Q4_K_XL c=393216 kv=q8_0  | model 16332.37 kv 6655.50 compute ? MiB | nvidia-smi 2 MiB | DOWN: 0.01.892.119 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 5088.12 MiB on devic
+23:43:15 IQ4_XS c=524288 kv=q8_0  | model 14524.20 kv 8831.50 compute ? MiB | nvidia-smi 2 MiB | DOWN: 0.08.952.020 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 6752.12 MiB on devic
+23:43:27 Q3_K_XL c=524288 kv=q8_0  | model 12685.23 kv 8831.50 compute ? MiB | nvidia-smi 2 MiB | DOWN: 0.07.067.988 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 6752.12 MiB on devic
+23:43:38 IQ3_XXS c=524288 kv=q8_0  | model 10863.17 kv 8831.50 compute ? MiB | nvidia-smi 2 MiB | DOWN: 0.06.138.769 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 6752.12 MiB on devic
+23:43:45 IQ3_XXS c=1048576 kv=q4_0  | model 10863.17 kv 9283.50 compute ? MiB | nvidia-smi 2 MiB | DOWN: 0.01.459.169 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 13408.12 MiB on devi
+23:43:53 Q3_K_XL c=1048576 kv=q4_0  | model 12685.23 kv 9283.50 compute ? MiB | nvidia-smi 2 MiB | DOWN: 0.01.463.952 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 13408.12 MiB on devi
+23:44:00 IQ4_XS c=1048576 kv=q4_0  | model 14524.20 kv ? compute ? MiB | nvidia-smi 2 MiB | DOWN: 0.01.565.017 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 9216.00 MiB on devic
+23:44:07 IQ3_XXS c=1048576 kv=q8_0  | model 10863.17 kv ? compute ? MiB | nvidia-smi 2 MiB | DOWN: 0.01.429.590 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 17408.00 MiB on devi
+23:45:19 Q4_K_XL c=131072 kv=q8_0  | model 16332.37 kv 2303.50 compute 1242.12 MiB | nvidia-smi 20288 MiB | UP
+23:45:27 Q4_K_XL c=524288 kv=q8_0  | model 16332.37 kv ? compute ? MiB | nvidia-smi 2 MiB | DOWN: 0.02.013.409 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 8704.00 MiB on devic
+23:45:34 Q4_K_XL c=524288 kv=q4_0  | model 16332.37 kv 4675.50 compute ? MiB | nvidia-smi 2 MiB | DOWN: 0.02.023.740 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 4698.12 MiB on devic
+23:45:44 IQ4_XS c=524288 kv=q8_0  | model 14524.20 kv 8831.50 compute ? MiB | nvidia-smi 2 MiB | DOWN: 0.04.337.028 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 4698.12 MiB on devic
+23:45:55 Q3_K_XL c=524288 kv=q8_0  | model 12685.23 kv 8831.50 compute ? MiB | nvidia-smi 2 MiB | DOWN: 0.06.342.907 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 4698.12 MiB on devic
+23:46:07 IQ3_XXS c=524288 kv=q8_0  | model 10863.17 kv 8831.50 compute ? MiB | nvidia-smi 2 MiB | DOWN: 0.07.270.064 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 4698.12 MiB on devic
+23:46:14 IQ3_XXS c=1048576 kv=q4_0  | model 10863.17 kv 9283.50 compute ? MiB | nvidia-smi 2 MiB | DOWN: 0.01.338.790 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 9306.12 MiB on devic
+23:46:21 Q3_K_XL c=1048576 kv=q4_0  | model 12685.23 kv 9283.50 compute ? MiB | nvidia-smi 2 MiB | DOWN: 0.01.624.382 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 9306.12 MiB on devic
+23:46:28 IQ4_XS c=1048576 kv=q4_0  | model 14524.20 kv ? compute ? MiB | nvidia-smi 2 MiB | DOWN: 0.01.670.759 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 9216.00 MiB on devic
+23:46:39 Q4_K_XL c=1048576 kv=q4_0  | model 16332.37 kv ? compute ? MiB | nvidia-smi 2 MiB | DOWN: 0.05.699.363 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 9216.00 MiB on devic
+23:47:08 Q4_K_XL c=262144 kv=q8_0 -ub 128 | model 16332.37 kv 4458.25 compute 596.60 MiB | nvidia-smi 21798 MiB | UP
+23:47:17 Q4_K_XL c=262144 kv=q8_0 -ub 256 | model 16332.37 kv 4458.25 compute 1193.11 MiB | nvidia-smi 22394 MiB | UP
+23:47:25 Q4_K_XL c=262144 kv=q8_0 -ub 512 | model 16332.37 kv 4479.50 compute 2394.12 MiB | nvidia-smi 23616 MiB | UP
+23:47:33 Q4_K_XL c=262144 kv=f16 -ub 512 | model 16332.37 kv ? compute ? MiB | nvidia-smi 2 MiB | DOWN: 0.01.805.367 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 8192.00 MiB on devic
+23:49:09 Q4_K_XL c=262144 kv=q8_0 -ub 512 | model 16332.37 kv 4479.50 compute 376.62 MiB | nvidia-smi 21598 MiB | UP
+23:49:26 Q4_K_XL c=524288 kv=q4_0  | model 16332.37 kv 4675.50 compute 632.62 MiB | nvidia-smi 22050 MiB | UP
+23:49:34 Q4_K_XL c=393216 kv=q8_0  | model 16332.37 kv 6655.50 compute 504.62 MiB | nvidia-smi 23902 MiB | UP
+23:49:43 Q4_K_XL c=458752 kv=q8_0  | model 16332.37 kv ? compute ? MiB | nvidia-smi 2 MiB | DOWN: 0.01.812.147 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 7616.00 MiB on devic
+23:49:55 IQ4_XS c=524288 kv=q8_0  | model 14524.20 kv 8831.50 compute ? MiB | nvidia-smi 2 MiB | DOWN: 0.07.283.269 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 632.62 MiB on device
+23:50:02 IQ4_XS c=491520 kv=q8_0  | model 14524.20 kv 8287.50 compute 600.62 MiB | nvidia-smi 23822 MiB | UP
+23:50:15 Q3_K_XL c=524288 kv=q8_0  | model 12685.23 kv 8831.50 compute 632.62 MiB | nvidia-smi 22558 MiB | UP
+23:50:28 IQ3_XXS c=524288 kv=q8_0  | model 10863.17 kv 8831.50 compute 632.62 MiB | nvidia-smi 20736 MiB | UP
+23:50:36 IQ3_XXS c=1048576 kv=q4_0  | model 10863.17 kv 9283.50 compute 1144.62 MiB | nvidia-smi 21702 MiB | UP
+23:50:44 Q3_K_XL c=1048576 kv=q4_0  | model 12685.23 kv 9283.50 compute 1144.62 MiB | nvidia-smi 23524 MiB | UP
+23:50:52 IQ4_XS c=1048576 kv=q4_0  | model 14524.20 kv ? compute ? MiB | nvidia-smi 2 MiB | DOWN: 0.01.709.291 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 9216.00 MiB on devic
+23:50:59 IQ3_XXS c=786432 kv=q8_0  | model 10863.17 kv ? compute ? MiB | nvidia-smi 2 MiB | DOWN: 0.01.334.902 E ggml_backend_cuda_buffer_type_alloc_buffer: allocating 13056.00 MiB on devi

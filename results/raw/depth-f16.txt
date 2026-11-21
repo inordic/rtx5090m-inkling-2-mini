@@ -1,0 +1,5 @@
+== pg 65536,128 q8=0
+test           n_prompt  n_gen  prefill t/s  decode out t/s  decode eng t/s  spec acc  spec round/fb  ngram acc/draft/round  work peak
+pp65536+tg128     65536    128      1220.40           82.76           82.76       n/a            n/a                  0/0/0          -
+== pg 131072,128 q8=0
+DEPTH_DONE

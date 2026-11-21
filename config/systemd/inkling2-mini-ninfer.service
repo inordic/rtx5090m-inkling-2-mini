@@ -1,0 +1,28 @@
+[Unit]
+Description=Inkling 2 Mini - NInfer-all 2026-11-21.2 + this repo's patch, 736K context, UD-IQ4_XS, 4-bit (q4_0 + Hadamard) KV
+After=network-online.target
+Wants=network-online.target
+# one engine at a time on the GPU
+Conflicts=inkling2-mini-512k.service inkling2-mini-256k.service inkling2-mini-1m.service inkling2-mini-ninfer-1m.service
+
+[Service]
+Type=simple
+# the device route profile NInfer calibrated for this card lives under root's home
+Environment=HOME=/root
+# patches/ninfer-all: 4-bit full-visit KV (q4_0 + Hadamard rotation) and 128 decode key splits
+Environment=NINFER_INKLING_KV_Q4=1
+Environment=NINFER_INKLING_DECODE_SPLITS=128
+WorkingDirectory=/opt/inkling
+ExecStart=/opt/inkling/engine/ninfer-all/ninfer-serve \
+  /opt/models/inkling/ninfer/Inkling-2-Mini-UD-IQ4_XS-ninfer-v3.ninfer \
+  --model-id inkling2-mini --max-context 753664 --spec none --vision --vision-residency overlay \
+  --reasoning-loop conclude \
+  --host 0.0.0.0 --port 8080
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=30
+# pinned host memory for prefix images
+LimitMEMLOCK=infinity
+
+[Install]
+WantedBy=multi-user.target

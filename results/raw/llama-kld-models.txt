@@ -1,0 +1,10 @@
+mx c32768 base Q8_K_XL f16: 3.15.881.189 I Final estimate: PPL = 3.7144 +/- 0.03165
+mx c32768 Q8_K_XL-f16ub256: Mean KLD: 0.008749 ± 0.000119|Same top p: 96.531 ± 0.071 %|
+mx c32768 Q4_K_XL-f16: Mean KLD: 0.008962 ± 0.000109|Same top p: 96.620 ± 0.071 %|
+mx c32768 Q4_K_XL-q8_0: Mean KLD: 0.008905 ± 0.000118|Same top p: 96.574 ± 0.071 %|
+mx c32768 Q4_K_XL-q4_0: Mean KLD: 0.012556 ± 0.000174|Same top p: 95.947 ± 0.077 %|
+mx c32768 IQ4_XS-q8_0: Mean KLD: 0.009550 ± 0.000107|Same top p: 96.454 ± 0.072 %|
+mx c32768 Q3_K_XL-q8_0: Mean KLD: 0.014837 ± 0.000187|Same top p: 95.808 ± 0.078 %|
+mx c32768 Q3_K_XL-q4_0: Mean KLD: 0.017550 ± 0.000197|Same top p: 95.288 ± 0.083 %|
+mx c32768 IQ3_XXS-q8_0: Mean KLD: 0.021242 ± 0.000239|Same top p: 94.891 ± 0.086 %|
+mx c32768 IQ3_XXS-q4_0: Mean KLD: 0.023748 ± 0.000265|Same top p: 94.474 ± 0.089 %|

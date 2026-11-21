@@ -1,0 +1,163 @@
+From 773e376abf9f383c5693c82b94984b2c4e6f1bef Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Fri, 20 Nov 2026 23:16:51 +0000
+Subject: [PATCH] patch_banded_qload: q8_0/q4_0 banded tiles dequantized while
+ loading
+
+---
+ ggml/src/ggml-cuda/fattn-banded.cu | 83 ++++++++++++++++++++++++++----
+ 1 file changed, 74 insertions(+), 9 deletions(-)
+
+diff --git a/ggml/src/ggml-cuda/fattn-banded.cu b/ggml/src/ggml-cuda/fattn-banded.cu
+index 9d11e15a6..7db324e2b 100644
+--- a/ggml/src/ggml-cuda/fattn-banded.cu
++++ b/ggml/src/ggml-cuda/fattn-banded.cu
+@@ -494,6 +494,55 @@ static __device__ __forceinline__ void fattn_banded_mma_load_tile(
+ #endif // CP_ASYNC_AVAILABLE
+ }
+ 
++// patch_banded_qload: q8_0 / q4_0 tiles are dequantized while loading (synchronous loads, no pooled F16 copy)
++template<int D, int NW, int TQ>
++static __device__ __forceinline__ void fattn_banded_mma_load_tile_t(
++        half * __restrict__ tile, const char * __restrict__ src, const uint64_t nb1, const int64_t kv0, const int64_t n_kv) {
++    if constexpr (TQ == 0) {
++        fattn_banded_mma_load_tile<D, NW>(tile, src, nb1, kv0, n_kv);
++    } else {
++        constexpr int stride   = D + 8;
++        constexpr int chunks   = D/8;
++        constexpr int nthreads = NW*WARP_SIZE;
++#pragma unroll
++        for (int c0 = 0; c0 < fattn_banded_mma_bk*chunks; c0 += nthreads) {
++            const int c   = c0 + threadIdx.x;
++            const int row = c / chunks;
++            const int col = (c % chunks)*8;
++            int4 packed = make_int4(0, 0, 0, 0);
++            half2 * h = (half2 *) &packed;
++            if (kv0 + row < n_kv) {
++                const char * r = src + uint64_t(kv0 + row)*nb1;
++                if constexpr (TQ == 1) {
++                    const block_q8_0 * b = (const block_q8_0 *) r + col/QK8_0;
++                    const float d = __half2float(b->d);
++                    const int   j = col % QK8_0;
++#pragma unroll
++                    for (int i = 0; i < 4; ++i) {
++                        h[i] = __floats2half2_rn(d*b->qs[j + 2*i], d*b->qs[j + 2*i + 1]);
++                    }
++                } else {
++                    const block_q4_0 * b = (const block_q4_0 *) r + col/QK4_0;
++                    const float d     = __half2float(b->d);
++                    const int   j     = col % QK4_0;             // 0, 8, 16 or 24
++                    const int   shift = j < QK4_0/2 ? 0 : 4;     // elements 16..31 are the high nibbles
++                    const int   jq    = j % (QK4_0/2);
++#pragma unroll
++                    for (int i = 0; i < 4; ++i) {
++                        const int q0 = (b->qs[jq + 2*i + 0] >> shift) & 0xF;
++                        const int q1 = (b->qs[jq + 2*i + 1] >> shift) & 0xF;
++                        h[i] = __floats2half2_rn(d*(q0 - 8), d*(q1 - 8));
++                    }
++                }
++            }
++            *(int4 *) (tile + row*stride + col) = packed;
++        }
++#ifdef CP_ASYNC_AVAILABLE
++        asm volatile("cp.async.commit_group;"); // keep the group count the waits expect
++#endif // CP_ASYNC_AVAILABLE
++    }
++}
++
+ template<int n>
+ static __device__ __forceinline__ void fattn_banded_mma_wait() {
+ #ifdef CP_ASYNC_AVAILABLE
+@@ -539,7 +588,7 @@ static __global__ void flash_attn_ext_banded_mma_tile_flags(
+     }
+ }
+ 
+-template<int D, int NW>
++template<int D, int NW, int TQ = 0>
+ __launch_bounds__(NW*WARP_SIZE, 1)
+ static __global__ void flash_attn_ext_banded_mma(
+         const char * __restrict__ q,
+@@ -658,8 +707,8 @@ static __global__ void flash_attn_ext_banded_mma(
+ 
+     int64_t kt = next_tile(kt_begin);
+     if (kt < kt_end) {
+-        fattn_banded_mma_load_tile<D, NW>(K_s, k_base, k_nb1, kt*BK, n_kv);
+-        fattn_banded_mma_load_tile<D, NW>(V_s, v_base, v_nb1, kt*BK, n_kv);
++        fattn_banded_mma_load_tile_t<D, NW, TQ>(K_s, k_base, k_nb1, kt*BK, n_kv);
++        fattn_banded_mma_load_tile_t<D, NW, TQ>(V_s, v_base, v_nb1, kt*BK, n_kv);
+     }
+ 
+     while (kt < kt_end) {
+@@ -758,7 +807,7 @@ static __global__ void flash_attn_ext_banded_mma(
+         __syncthreads();
+         const int64_t kt_next = next_tile(kt + 1);
+         if (kt_next < kt_end) {
+-            fattn_banded_mma_load_tile<D, NW>(K_s, k_base, k_nb1, kt_next*BK, n_kv);
++            fattn_banded_mma_load_tile_t<D, NW, TQ>(K_s, k_base, k_nb1, kt_next*BK, n_kv);
+             fattn_banded_mma_wait<1>(); // V tile of this iteration landed
+         } else {
+             fattn_banded_mma_wait<0>();
+@@ -779,7 +828,7 @@ static __global__ void flash_attn_ext_banded_mma(
+ 
+         __syncthreads();
+         if (kt_next < kt_end) {
+-            fattn_banded_mma_load_tile<D, NW>(V_s, v_base, v_nb1, kt_next*BK, n_kv);
++            fattn_banded_mma_load_tile_t<D, NW, TQ>(V_s, v_base, v_nb1, kt_next*BK, n_kv);
+         }
+         kt = kt_next;
+     }
+@@ -960,8 +1009,17 @@ static void fattn_banded_mma_launch(ggml_backend_cuda_context & ctx, ggml_tensor
+         nb[2] = t->ne[1]*nb[1];
+         nb[3] = t->ne[2]*nb[2];
+     };
+-    to_f16(k, k_f16, k_data, k_nb);
+-    to_f16(v, v_f16, v_data, v_nb);
++    static const bool qload_disabled = [] {
++        const char * e = getenv("GGML_CUDA_BANDED_QLOAD_DISABLE");
++        return e != nullptr && atoi(e) != 0;
++    }();
++    int tq = 0;
++    if (!qload_disabled && k->type == v->type && (k->type == GGML_TYPE_Q8_0 || k->type == GGML_TYPE_Q4_0)) {
++        tq = k->type == GGML_TYPE_Q8_0 ? 1 : 2; // patch_banded_qload: dequantized while loading tiles
++    } else {
++        to_f16(k, k_f16, k_data, k_nb);
++        to_f16(v, v_f16, v_data, v_nb);
++    }
+ 
+     const int nw = n_q >= 64 ? 4 : (n_q >= 32 ? 2 : 1);
+     const int bq = nw*16;
+@@ -1012,8 +1070,8 @@ static void fattn_banded_mma_launch(ggml_backend_cuda_context & ctx, ggml_tensor
+     const int64_t sinks_s2 = sinks->ne[2] > 1 ? int64_t(sinks->nb[2] / sizeof(float)) : 0;
+ 
+     const dim3 blocks(n_qt*n_chunks, q->ne[2], q->ne[3]);
+-#define LAUNCH_BANDED_MMA(DD, NW) \
+-    flash_attn_ext_banded_mma<DD, NW><<<blocks, NW*WARP_SIZE, 0, stream>>>( \
++#define LAUNCH_BANDED_MMA_T(DD, NW, TQ) \
++    flash_attn_ext_banded_mma<DD, NW, TQ><<<blocks, NW*WARP_SIZE, 0, stream>>>( \
+         (const char *) q->data, k_data, v_data, m ? (const char *) m->data : nullptr, m ? flags.get() : nullptr, \
+         (const char *) rel->data, n_chunks == 1 ? sinks_d : nullptr, (float *) dst->data, part.get(), \
+         scale, rel->type, n_q, n_kv, q->ne[2], k->ne[2], n_chunks, tiles_per_chunk, rel_extent, \
+@@ -1021,6 +1079,12 @@ static void fattn_banded_mma_launch(ggml_backend_cuda_context & ctx, ggml_tensor
+         k_nb[1], k_nb[2], k_nb[3], v_nb[1], v_nb[2], v_nb[3], \
+         m ? m->nb[1] : 0, m ? m->nb[2] : 0, m ? m->nb[3] : 0, \
+         rel->nb[0], rel->nb[1], rel->nb[2], rel->nb[3], rel->ne[3], sinks_s1, sinks_s2)
++#define LAUNCH_BANDED_MMA(DD, NW) \
++    switch (tq) { \
++        case 1:  LAUNCH_BANDED_MMA_T(DD, NW, 1); break; \
++        case 2:  LAUNCH_BANDED_MMA_T(DD, NW, 2); break; \
++        default: LAUNCH_BANDED_MMA_T(DD, NW, 0); break; \
++    }
+ #define LAUNCH_BANDED_MMA_NW(DD) \
+     switch (nw) { \
+         case 4:  LAUNCH_BANDED_MMA(DD, 4); break; \
+@@ -1034,6 +1098,7 @@ static void fattn_banded_mma_launch(ggml_backend_cuda_context & ctx, ggml_tensor
+     }
+ #undef LAUNCH_BANDED_MMA_NW
+ #undef LAUNCH_BANDED_MMA
++#undef LAUNCH_BANDED_MMA_T
+     CUDA_CHECK(cudaGetLastError());
+ 
+     if (n_chunks > 1) {
+-- 
+2.43.0
+

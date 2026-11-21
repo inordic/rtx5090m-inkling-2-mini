@@ -1,0 +1,14 @@
+== llama-bench mix2q5
+| model                          |       size |     params | backend    | ngl | threads |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ------: | --: | --------------: | -------------------: |
+| inkling2 ?B IQ4_XS - 4.25 bpw  |  14.64 GiB |    26.07 B | CUDA       |  99 |       8 |   1 |          pp2048 |       1897.04 ± 2.79 |
+| inkling2 ?B IQ4_XS - 4.25 bpw  |  14.64 GiB |    26.07 B | CUDA       |  99 |       8 |   1 |         pp10000 |       1618.05 ± 1.43 |
+| inkling2 ?B IQ4_XS - 4.25 bpw  |  14.64 GiB |    26.07 B | CUDA       |  99 |       8 |   1 |           tg128 |         80.08 ± 0.35 |
+
+build: d5e94cbce (12897)
+| model                          |       size |     params | backend    | ngl | threads |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ------: | --: | --------------: | -------------------: |
+| inkling2 ?B IQ4_XS - 4.25 bpw  |  14.64 GiB |    26.07 B | CUDA       |  99 |       8 |   1 |  tg128 @ d10000 |         75.21 ± 0.90 |
+
+build: d5e94cbce (12897)
+BENCH_DONE

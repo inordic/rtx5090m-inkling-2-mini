@@ -1,0 +1,3 @@
+q4kxl c32768 f16-ub256: Mean KLD: 0.008998 ± 0.000169|Maximum KLD: 6.275453|Same top p: 96.692 ± 0.070 %|
+q4kxl c32768 f16-ub1024: Mean KLD: 0.008890 ± 0.000144|Maximum KLD: 5.386975|Same top p: 96.579 ± 0.071 %|
+q4kxl c32768 q8_0-ub256: Mean KLD: 0.008944 ± 0.000115|Maximum KLD: 2.463547|Same top p: 96.609 ± 0.071 %|

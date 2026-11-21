@@ -1,0 +1,24 @@
+[Unit]
+Description=Inkling 2 Mini - 1M context, UD-IQ3_XXS, q4_0 KV - llama.cpp (Unsloth mix + this repo's patches)
+After=network-online.target
+Wants=network-online.target
+# one engine at a time on the GPU
+Conflicts=inkling2-mini-512k.service inkling2-mini-256k.service inkling2-mini-ninfer.service inkling2-mini-ninfer-1m.service
+
+[Service]
+Type=simple
+# the binaries carry RUNPATH = the build tree; pin the libraries next to them
+Environment=LD_LIBRARY_PATH=/opt/inkling/engine/llama.cpp-mix
+ExecStart=/opt/inkling/engine/llama.cpp-mix/llama-server \
+  -m /opt/models/inkling/gguf/Inkling-2-Mini-UD-IQ3_XXS.gguf \
+  --alias inkling2-mini \
+  -c 1048576 -ctk q4_0 -ctv q4_0 -fa on -ngl 99 -fit off \
+  --parallel 1 -t 8 --jinja \
+  --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0 \
+  --host 0.0.0.0 --port 8080
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

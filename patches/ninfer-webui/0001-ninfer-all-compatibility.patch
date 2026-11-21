@@ -1,0 +1,60 @@
+From 6af78c3e03cc2c0a5241bad665c3111bf23b886c Mon Sep 17 00:00:00 2001
+From: Leon Bollerup <mail@r2x2.com>
+Date: Sat, 21 Nov 2026 15:42:59 +0100
+Subject: [PATCH] NInfer-all compatibility: image capability from modalities,
+ metrics from llamacpp:* and ninfer:* counters
+
+---
+ service/engine.mjs | 21 +++++++++++++++++++++
+ service/server.mjs |  3 ++-
+ 2 files changed, 23 insertions(+), 1 deletion(-)
+
+diff --git a/service/engine.mjs b/service/engine.mjs
+index 41c1bdb..e9b428f 100644
+--- a/service/engine.mjs
++++ b/service/engine.mjs
+@@ -65,6 +65,27 @@ const DIALECTS = {
+     reasons: (p) => p.get('ninferno_requests_finished_total') || [],
+     reasonLabel: 'finish_reason',
+   },
++  // NInfer-all (iamwavecut/ninfer-all): llama.cpp counters plus ninfer:* (llama.cpp-style counters)
++  ninferall: {
++    engine: 'NInfer-all',
++    detect: (p) => p.has('llamacpp:requests_processing') && p.has('ninfer:requests_total'),
++    live: (p) => {
++      const running = total(p, 'llamacpp:requests_processing'), waiting = total(p, 'llamacpp:requests_deferred');
++      return {running, waiting, kv_cache_percent: null,
++        phase: running > 0 ? 'generating' : waiting > 0 ? 'waiting' : 'idle'};
++    },
++    counters: (p) => {
++      const computed = total(p, 'llamacpp:prompt_tokens_total'), cached = total(p, 'ninfer:reused_prompt_tokens_total');
++      return {gen: total(p, 'llamacpp:tokens_predicted_total'), prompt: sum(computed, cached), cached,
++        finished: null, e2e: null, queue: null, prefill: total(p, 'llamacpp:prompt_seconds_total'),
++        decode: total(p, 'llamacpp:tokens_predicted_seconds_total'), ptok: null, gtok: null, reqcached: null,
++        hits: cached, queries: sum(computed, cached),
++        drafts: total(p, 'ninfer:draft_tokens_total'), accepted: total(p, 'ninfer:draft_accepted_tokens_total'),
++        preemptions: null};
++    },
++    reasons: () => [],
++    reasonLabel: 'finish_reason',
++  },
+   vllm: {
+     engine: 'vLLM',
+     detect: (p) => p.has('vllm:num_requests_running'),
+diff --git a/service/server.mjs b/service/server.mjs
+index d6ebc0f..0fe6b63 100644
+--- a/service/server.mjs
++++ b/service/server.mjs
+@@ -146,7 +146,8 @@ export function createHandler({upstream='http://127.0.0.1:8080', maxBody=2*1024*
+   function metadata(model) {
+     const c=model.capabilities || {};
+     return {engine:model.owned_by==='ninfer'?'NInfer':null,engine_source:model.owned_by==='ninfer'?'/v1/models owned_by':null,model:model.id,max_context:Number.isInteger(model.max_model_len)&&model.max_model_len>0?model.max_model_len:null,
+-      images:typeof c.images==='boolean'?c.images:null,
++      // NInfer-all reports vision as modalities.vision / architecture.input_modalities
++      images:typeof c.images==='boolean'?c.images:(typeof model.modalities?.vision==='boolean'?model.modalities.vision:(Array.isArray(model.architecture?.input_modalities)?model.architecture.input_modalities.includes('image'):null)),
+       reasoning:Array.isArray(c.reasoning)&&c.reasoning.every(v=>typeof v==='string')?c.reasoning:null};
+   }
+   return async(req,res)=>{
+-- 
+2.56.0
+

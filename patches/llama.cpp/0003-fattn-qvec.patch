@@ -1,0 +1,37 @@
+From 43f7b416f2e6b04add43aeb491661b427c56952a Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Fri, 20 Nov 2026 23:26:47 +0000
+Subject: [PATCH] patch_fattn_qvec: vector FA kernel for big quantized caches,
+ <= 32 rows
+
+---
+ ggml/src/ggml-cuda/fattn.cu | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+diff --git a/ggml/src/ggml-cuda/fattn.cu b/ggml/src/ggml-cuda/fattn.cu
+index b14532b4c..889bfb67d 100644
+--- a/ggml/src/ggml-cuda/fattn.cu
++++ b/ggml/src/ggml-cuda/fattn.cu
+@@ -732,6 +732,19 @@ static best_fattn_kernel ggml_cuda_get_best_fattn_kernel(const int device, const
+     // 192 satisfies % 64 == 0 but has no vec instance (DKQ != DV); force it onto the MMA path.
+     const bool can_use_vector_kernel = Q->ne[0] <= 256 && Q->ne[0] % 64 == 0 && Q->ne[0] != 192 && K->ne[1] % FATTN_KQ_STRIDE == 0;
+ 
++    // patch_fattn_qvec: big quantized caches stay quantized for small batches (no F16 copy of the whole cache)
++    if (can_use_vector_kernel && (ggml_is_quantized(K->type) || ggml_is_quantized(V->type)) &&
++            K->ne[1] >= 32768 && Q->ne[1] <= 32 &&
++            ggml_cuda_get_fattn_vec_case(Q->ne[0], K->type, V->type) != nullptr) {
++        static const bool qvec_disabled = [] {
++            const char * e = getenv("GGML_CUDA_FATTN_QVEC_DISABLE");
++            return e != nullptr && atoi(e) != 0;
++        }();
++        if (!qvec_disabled) {
++            return BEST_FATTN_KERNEL_VEC;
++        }
++    }
++
+     // If Turing tensor cores are available, use them:
+     if (turing_mma_available(cc)) {
+         if (can_use_vector_kernel) {
+-- 
+2.43.0
+

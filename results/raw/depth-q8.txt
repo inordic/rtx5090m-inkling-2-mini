@@ -1,0 +1,10 @@
+== pg 32768,128 q8=1
+test           n_prompt  n_gen  prefill t/s  decode out t/s  decode eng t/s  spec acc  spec round/fb  ngram acc/draft/round  work peak
+pp32768+tg128     32768    128      1843.66           93.48           93.48       n/a            n/a                  0/0/0          -
+== pg 65536,128 q8=1
+test           n_prompt  n_gen  prefill t/s  decode out t/s  decode eng t/s  spec acc  spec round/fb  ngram acc/draft/round  work peak
+pp65536+tg128     65536    128      1232.91           77.34           77.34       n/a            n/a                  0/0/0          -
+== pg 131072,128 q8=1
+== pg 262144,128 q8=1
+== pg 393216,128 q8=1
+DEPTH_DONE

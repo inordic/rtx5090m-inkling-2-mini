@@ -1,0 +1,29 @@
+From 73f5e272009d907c8d3778fa84cb6ae8548d4dd1 Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Fri, 20 Nov 2026 23:44:50 +0000
+Subject: [PATCH] patch_banded_noreserve: no F16 KV reservation for banded FA
+ nodes
+
+---
+ ggml/src/ggml-cuda/fattn.cu | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/ggml/src/ggml-cuda/fattn.cu b/ggml/src/ggml-cuda/fattn.cu
+index 889bfb67d..9b7cb2ac5 100644
+--- a/ggml/src/ggml-cuda/fattn.cu
++++ b/ggml/src/ggml-cuda/fattn.cu
+@@ -845,6 +845,11 @@ size_t ggml_cuda_flash_attn_ext_get_alloc_size(int device, const ggml_tensor * d
+     GGML_ASSERT(K != nullptr);
+     GGML_ASSERT(V != nullptr);
+ 
++    // patch_banded_noreserve: banded kernels never read the F16 extra space unless they hand off to the standard path
++    if (dst->op == GGML_OP_FLASH_ATTN_EXT_BANDED && !ggml_cuda_flash_attn_ext_banded_use_mma(device, dst)) {
++        return ggml_nbytes(dst);
++    }
++
+     const best_fattn_kernel kernel = ggml_cuda_get_best_fattn_kernel(device, dst);
+ 
+     bool need_f16_K = false;
+-- 
+2.43.0
+

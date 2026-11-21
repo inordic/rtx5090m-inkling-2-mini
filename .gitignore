@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+hay.txt
+kld.txt
+*.ninfer
+*.gguf

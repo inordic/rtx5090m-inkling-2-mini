@@ -1,0 +1,6 @@
+q4kxl c32768 f16 2.45.452.329 I Final estimate: PPL = 3.7139 +/- 0.03164
+q4kxl c32768 q8_0: Mean KLD: 0.008818 ± 0.000110|Maximum KLD: 3.109163|Same top p: 96.712 ± 0.070 %|
+q4kxl c32768 q8_0-copy: Mean KLD: 0.008818 ± 0.000110|Maximum KLD: 3.109163|Same top p: 96.712 ± 0.070 %|
+q4kxl c32768 q4_0: Mean KLD: 0.012401 ± 0.000182|Maximum KLD: 6.173105|Same top p: 95.961 ± 0.077 %|
+q4kxl c32768 q4_0-norot: Mean KLD: 0.016110 ± 0.000185|Maximum KLD: 3.595519|Same top p: 95.437 ± 0.082 %|
+q4kxl c32768 q5_1: Mean KLD: 0.009624 ± 0.000129|Maximum KLD: 4.753289|Same top p: 96.557 ± 0.071 %|
