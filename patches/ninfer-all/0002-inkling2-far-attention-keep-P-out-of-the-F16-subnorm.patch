@@ -1,0 +1,60 @@
+From e93fca1d78ffd8ae7992a2cae9499033aa71e80f Mon Sep 17 00:00:00 2001
+From: Leon Bollerup <mail@r2x2.com>
+Date: Sat, 21 Nov 2026 15:49:31 +0000
+Subject: [PATCH] inkling2 far attention: keep P out of the F16 subnormal range
+
+P = exp2(s - m + 15), at most 2^15, and the split reports m - 15, so acc and l carry the same factor and the
+combine is unchanged. Before, keys more than about 14 (log2) below the row max became F16 subnormals in the
+P V product while l counted them in FP32: diffuse heads lost output mass in proportion to the number of far
+keys, and retrieval failed past about 400K tokens (694K: the thinking drifted into the document; with the fix
+the answer is exact).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/models/inkling2/kernels.cu | 13 +++++++------
+ 1 file changed, 7 insertions(+), 6 deletions(-)
+
+diff --git a/src/models/inkling2/kernels.cu b/src/models/inkling2/kernels.cu
+index 41e4ed80..fc75ca89 100644
+--- a/src/models/inkling2/kernels.cu
++++ b/src/models/inkling2/kernels.cu
+@@ -1895,6 +1895,7 @@ __global__ void __launch_bounds__(G * kFarTokens / 16 * 32) far_attention_kernel
+     constexpr int M = G * kFarTokens;
+     static_assert(M % 16 == 0, "far attention: whole 16-row warps");
+     constexpr float kLog2e = 1.4426950408889634f, kLn2 = 0.6931471805599453f;
++    constexpr float kPOffset = 15.0f; // P = exp2(s - m + 15) <= 2^15: no F16 subnormals in P V
+     __shared__ __align__(16) __half k_s[kFarTile][kFarPad];
+     __shared__ __align__(16) __half v_s[kFarTile][kFarPad];
+     const int warp = threadIdx.x >> 5, lane = threadIdx.x & 31;
+@@ -1972,10 +1973,10 @@ __global__ void __launch_bounds__(G * kFarTokens / 16 * 32) far_attention_kernel
+         }
+ #pragma unroll
+         for (int nt = 0; nt < 8; ++nt) {
+-            s[nt][0] = exp2f(s[nt][0] - m0);
+-            s[nt][1] = exp2f(s[nt][1] - m0);
+-            s[nt][2] = exp2f(s[nt][2] - m1);
+-            s[nt][3] = exp2f(s[nt][3] - m1);
++            s[nt][0] = exp2f(s[nt][0] - m0 + kPOffset);
++            s[nt][1] = exp2f(s[nt][1] - m0 + kPOffset);
++            s[nt][2] = exp2f(s[nt][2] - m1 + kPOffset);
++            s[nt][3] = exp2f(s[nt][3] - m1 + kPOffset);
+             l0 += s[nt][0] + s[nt][1];
+             l1 += s[nt][2] + s[nt][3];
+         }
+@@ -2008,11 +2009,11 @@ __global__ void __launch_bounds__(G * kFarTokens / 16 * 32) far_attention_kernel
+     }
+     if (qd == 0) {
+         if (okA) {
+-            a.partial[rows * kD + 2 * pA]     = m0 * kLn2;
++            a.partial[rows * kD + 2 * pA]     = (m0 - kPOffset) * kLn2;
+             a.partial[rows * kD + 2 * pA + 1] = l0;
+         }
+         if (okB) {
+-            a.partial[rows * kD + 2 * pB]     = m1 * kLn2;
++            a.partial[rows * kD + 2 * pB]     = (m1 - kPOffset) * kLn2;
+             a.partial[rows * kD + 2 * pB + 1] = l1;
+         }
+     }
+-- 
+2.43.0
+

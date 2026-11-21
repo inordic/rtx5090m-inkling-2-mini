@@ -71,14 +71,16 @@ Inkling's attention score is `scale q·k + (d < 1024 ? r·table[d] : 0)`, plus a
 - **The drafter.** It costs about 4 KiB a token for its full-context F16 cache. The author's measurements on an RTX 3090 show 0.99–1.05× on an essay at temperature 1.0 and 1.24× on code, so we serve without it.
 - **Images.** `--vision-residency overlay` keeps the tower in pinned host memory and borrows 156 MiB per image. The auto-sized prompt chunk drops to 512, at no measured cost. A generated test picture (three coloured squares) was answered correctly in 1.1 s.
 
-## 8. 1M with experts in host memory
+## 8. 1M with experts in host memory, and a precision bug
 
 `--expert-residency host` keeps the routed experts (13.1 GiB) in pinned host RAM. The KV becomes a growing region beside an elastic expert cache: at short context the cache holds every expert (3,072 slots), and as the sequence grows its KV is backed and the cache shrinks.
 
 - **Short-context cost:** 3,292 / 2,928 tok/s prefill (unchanged) and 113.9 tok/s decode, against 121.3 with the experts on the GPU.
 - **387K:** exact, 1,390 tok/s prefill, 46.9 decode.
 - **968K:** the prompt read at 798 tok/s (20 min, against llama.cpp's 433 and 37 min) and decoded at 23.6 tok/s. But the answer failed: the thinking (greedy, effort low) drifted into reproducing the document's text, and `--reasoning-loop` stopped it at 3,584 tokens with 49% repeated.
-- **Not yet explained.** Ruled out at 387K: 4-bit KV, the far-key kernel, and the host-expert mode with its growing KV. llama.cpp answered the same question at 968K correctly (IQ3_XXS, q4_0 with rotation). The remaining suspects are numerics that grow with length (F16 P and Q in the far kernel over a million keys), the 4-bit KV at that depth, or chance (one sample). Next steps: a 700K run, then 968K with 8-bit KV and experts in RAM (17 GiB of KV leaves little expert cache, but it separates KV precision from length).
+- **The cause, found the same evening.** At 694K the 736K serving setup (experts on the GPU) failed the same way, so the problem was neither the host-expert mode nor 1M. The far kernel rounded P = exp2(s − m) to F16 for the P·V product. In diffuse heads most of the keys sit more than about 14 (log2) below the row maximum: as F16 they become subnormals or zero, while the FP32 row sum l still counts them. The output lost mass in proportion to the number of far keys. That was invisible in perplexity at 32K and 64K windows, and retrieval at 387K still worked.
+- **Patch 0002** computes P = exp2(s − m + 15), at most 2¹⁵ (F16 max 65,504), and reports m − 15 for the split, so acc and l carry the same factor and the combine kernel is unchanged. NLL at 32K windows moved by rounding only (4-bit 1.446725, 8-bit 1.446053).
+- **After the fix:** 694K exact (951 tok/s prefill, 32.6 decode), and 968K with experts in host RAM exact (812 tok/s, 19.9 min; 24.4 tok/s decode). A second 968K run with the fact at depth 0.17 was also exact (810 tok/s, 24.7 decode).
 
 ## 9. Serving notes
 

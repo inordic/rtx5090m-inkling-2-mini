@@ -2,16 +2,17 @@
 
 How to serve Thinking Machines' [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) fast and with a very long context on one **24 GB Blackwell GPU**. We measured everything on an RTX 5090 Laptop GPU: the mobile GB203 chip with 24 GB GDDR7, 896 GB/s and a 175 W cap. The model is a looped 26B MoE with 3.4B active parameters (5.4B with its three passes), a 1M-token native context and image input. Other 24 GB `sm_120` cards should behave alike, but we haven't tested any.
 
-The serving setup is [NInfer-all](https://github.com/iamwavecut/ninfer-all) with [one patch from this repo](patches/ninfer-all), and Unsloth's UD-IQ4_XS weights imported without requantizing.
+The serving setup is [NInfer-all](https://github.com/iamwavecut/ninfer-all) with [two patches from this repo](patches/ninfer-all), and Unsloth's UD-IQ4_XS weights imported without requantizing.
 
 | Same GPU, one request | llama.cpp: Unsloth's Inkling build + our 5 patches | NInfer-all 2026-11-21.2 as released | **This repo: NInfer-all + patch** |
 |---|---:|---:|---:|
-| Context that fits | 512K (Q4_K_XL); 1M with 3-bit weights | ~210K (F16 KV only) | **736K with images; 1M experimental** |
+| Context that fits | 512K (Q4_K_XL); 1M with 3-bit weights | ~210K (F16 KV only) | **736K with images; 1M with experts in RAM** |
 | Prefill, 2K / 10K-token prompt | 1,897 / 1,618 tok/s | 3,263 / 2,630 | **3,223 / 2,907** |
 | Decode, short chat | 80 tok/s | 122 | **121** |
 | Prefill, ~124K-token prompt (average) | 1,297 (120K, f16 KV) | 652 | **1,767** |
 | Prefill, ~387K-token prompt (average) | 704 (470K) | does not fit | **1,445 (4.5 min)** |
-| Decode deep in the context | 39 at 230K, 26 at 470K | 58 at 124K | **78 at 124K, 48 at 387K** |
+| Prefill, ~968K-token prompt (average) | 433 (37 min, 3-bit weights) | does not fit | **812 (20 min)** |
+| Decode deep in the context | 39 at 230K, 26 at 470K, 14.5 at 968K | 58 at 124K | **78 at 124K, 48 at 387K, 24 at 968K** |
 | KV-cache quality cost (mean NLL) | q4_0: KLD +0.0036 | none (F16) | **+0.05% (4-bit), +0.03% (8-bit)** |
 
 The llama.cpp column is the best llama.cpp we built. Unsloth's released builds run out of memory between 64K and 128K. The rows at 2K/10K use the same IQ4_XS weights in every column. The long-prompt rows are retrieval runs, and every answer was exact. The released NInfer-all can't hold a long context, so its long-prompt numbers come from our 8-bit KV build before the other two changes; the attention kernels were the released ones. The raw data is in [`results/`](results/).
@@ -63,16 +64,16 @@ Thinking Machines' own release (NVFP4 + MXFP8 safetensors, 19.5 GB, plus a 0.6 G
    - Those keys now go through an m16n8k16 FlashAttention-style kernel (F16 inputs, FP32 accumulation, exp2 online softmax).
    - The nearby keys stay in the original kernel, with the bias. NInfer's own split-combine kernel merges the two parts, adding the sink and the gate.
    - Long prompts are **5× faster** (387K: 251 to 1,248 tok/s), and NLL matches the scalar path within rounding (64K windows: 1.43320 against 1.43349).
+   - **One trap: F16 underflow in P.** Diffuse heads give many keys a small weight. Rounded to F16, a weight more than about 2⁻¹⁴ below the row maximum becomes a subnormal (or zero) in the P·V product, while the FP32 row sum still counts it. That output mass is lost in proportion to the number of far keys. Perplexity didn't show it, and retrieval at 387K still worked, but at 694K the thinking drifted into repeating the document. The second patch computes P as `exp2(s − m + 15)` (at most 2¹⁵) and reports `m − 15` for the split, so the combine is unchanged. After it, 694K and 968K answer exactly.
 6. **More decode splits.** The executor split a decode step's global attention into 20 key ranges on this 82-SM card, which left most of it idle at long context. With `NINFER_INKLING_DECODE_SPLITS=128`, decode at 124K goes from 58 to 78 tok/s and at 387K from 28 to 48, with no cost at short context.
 7. **The DSpark drafter doesn't pay here.**
    - In llama.cpp it loses at every depth: 52–68 against 71–73 tok/s.
    - In NInfer-all it gains little at the release's temperature 1.0, judging by the author's measurements.
    - Its own full-context F16 cache costs about 4 KiB a token, which on this card is the difference between 425K and 311K at 8-bit KV.
    - We serve without it.
-8. **1M on NInfer-all is experimental.**
+8. **1M on NInfer-all, with the IQ4_XS weights.**
    - With 4-bit KV and `--expert-residency host`, the experts live in pinned host memory with an elastic GPU cache: all of them stay on the GPU while the context is short, and the cache shrinks as the KV grows. Short-chat decode drops only from 122 to 114 tok/s.
-   - A 968K-token prompt read at 798 tok/s (20 min, against llama.cpp's 37 min) and decoded at 23.6 tok/s. But the model didn't answer: its thinking drifted into repeating the document until the loop guard stopped it.
-   - The same mode answered exactly at 387K, so the failure lies past 387K and is not yet understood. For 1M answers that must be right, use the llama.cpp profile.
+   - A 968K-token prompt reads at 812 tok/s (20 min, against llama.cpp's 37 min with 3-bit weights) and decodes at 24.4 tok/s, and the planted fact came back exactly, at depths 0.5 and 0.17. Before the P fix above, the same run read the document and then lost the fact.
 
 ## The model, briefly
 
@@ -97,11 +98,11 @@ Optional extras: the llama.cpp profiles for 512K and 1M, and a small patch that 
 
 | Path | What it is |
 |---|---|
-| [`patches/ninfer-all/`](patches/ninfer-all) | 4/8-bit KV, tensor-core far keys, decode splits (one commit, `git am`) |
+| [`patches/ninfer-all/`](patches/ninfer-all) | 4/8-bit KV, tensor-core far keys, decode splits, and the P-range fix (two commits, `git am`) |
 | [`patches/llama.cpp/`](patches/llama.cpp) | The pinned PR list for Unsloth's mix and our five banded-attention patches |
 | [`patches/ninfer-webui/`](patches/ninfer-webui) | Image capability and metrics compatibility for a NInfer web panel |
 | [`scripts/`](scripts) | System setup, download, build, convert, serve |
-| [`config/systemd/`](config/systemd) | Serving units: NInfer-all 736K, NInfer-all 1M (experimental), llama.cpp 256K / 512K / 1M |
+| [`config/systemd/`](config/systemd) | Serving units: NInfer-all 736K, NInfer-all 1M (experts in RAM), llama.cpp 256K / 512K / 1M |
 | [`bench/`](bench) | Speed, fit, KLD, retrieval, image and quality tests |
 | [`results/`](results) | Measurements behind every number here |
 | [`research/`](research) | Engine survey, architecture and long-context notes, the two working reports |

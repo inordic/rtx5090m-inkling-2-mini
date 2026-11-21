@@ -43,7 +43,11 @@ Retrieval runs through the server: one document, three planted "catalog numbers"
 | NInfer-all + 8-bit KV + far keys + 128 splits | 124K | exact | 1,767 | 77.6 |
 | **NInfer-all + 4-bit KV + far keys + 128 splits** | **387K** | **exact** | **1,445 (4.5 min)** | **48.2** |
 | same, experts in host RAM, 1M context | 387K | exact | 1,390 | 46.9 |
-| same, experts in host RAM, 1M context | 968K | **failed** (thinking looped over the document) | 798 (20 min) | 23.6 |
+| same, experts in host RAM, 1M context | 968K | **failed** (thinking drifted into the document) | 798 (20 min) | 23.6 |
+| same, experts on the GPU, 736K context | 694K | **failed** (the same) | 956 (12 min) | 32.3 |
+| **+ patch 0002 (P out of the F16 subnormal range)**, 736K context | 694K | **exact** | 951 (12 min) | 32.6 |
+| **+ patch 0002**, experts in host RAM, 1M context | **968K** | **exact** | **812 (20 min)** | **24.4** |
+| **+ patch 0002**, experts in host RAM, 1M context, fact at depth 0.17 | **968K** | **exact** | 810 (20 min) | 24.7 |
 
 Decode at 124K by decode key splits (8-bit KV; one run each): 20 splits (the default on 82 SMs) 58.0, 48 splits 74.3, 96 splits 74.0, 128 splits 77.6.
 

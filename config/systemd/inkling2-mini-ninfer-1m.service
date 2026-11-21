@@ -1,5 +1,5 @@
 [Unit]
-Description=Inkling 2 Mini - NInfer-all 2026-11-21.2 + this repo's patch, 1M context, experts in pinned host memory (experimental), UD-IQ4_XS, 4-bit (q4_0 + Hadamard) KV
+Description=Inkling 2 Mini - NInfer-all 2026-11-21.2 + this repo's patches, 1M context, experts in pinned host memory, UD-IQ4_XS, 4-bit (q4_0 + Hadamard) KV
 After=network-online.target
 Wants=network-online.target
 # one engine at a time on the GPU

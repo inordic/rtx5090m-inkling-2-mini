@@ -27,15 +27,15 @@ scripts/01-download.sh                    # UD-IQ4_XS, vision projector, DSpark 
 LLAMA_PROFILES=1 scripts/01-download.sh   # also UD-Q4_K_XL and UD-IQ3_XXS for the llama.cpp profiles
 ```
 
-## 3. NInfer-all with the patch
+## 3. NInfer-all with the patches
 
 ```bash
 scripts/02-build-ninfer-all.sh
 ```
 
-This clones NInfer-all, checks out the pinned release, applies [`patches/ninfer-all/0001-*.patch`](patches/ninfer-all) with `git am`, and builds the `120a` target with CUDA 13.2. It takes about 25 minutes on 8 cores. The binaries go to `/opt/inkling/engine/ninfer-all`.
+This clones NInfer-all, checks out the pinned release, applies [`patches/ninfer-all/*.patch`](patches/ninfer-all) (two commits) with `git am`, and builds the `120a` target with CUDA 13.2. It takes about 25 minutes on 8 cores. The binaries go to `/opt/inkling/engine/ninfer-all`.
 
-The patch changes only `src/models/inkling2/` (kernels and executor). Each new path is switched by an environment variable, and with none set the engine behaves as released:
+The patches change only `src/models/inkling2/` (kernels and executor). Each new path is switched by an environment variable, and with none set the engine behaves as released:
 
 | Variable | Effect |
 |---|---|
@@ -90,7 +90,7 @@ The other units are alternatives. Each one conflicts with the rest, so starting 
 | Unit | Engine | Context | Weights / KV | Notes |
 |---|---|---|---|---|
 | `inkling2-mini-ninfer.service` | NInfer-all + patch | 736K | IQ4_XS / 4-bit | images; the setup in the tables |
-| `inkling2-mini-ninfer-1m.service` | NInfer-all + patch | 1M | IQ4_XS / 4-bit, experts in host RAM | experimental: failed one retrieval test at 968K, passes at 387K |
+| `inkling2-mini-ninfer-1m.service` | NInfer-all + patches | 1M | IQ4_XS / 4-bit, experts in host RAM | exact at 968K: 20 min to read, 24 tok/s; short chats 114 tok/s |
 | `inkling2-mini-512k.service` | llama.cpp mix + 5 patches | 512K | Q4_K_XL / q4_0 | proven at 470K |
 | `inkling2-mini-256k.service` | llama.cpp mix + 5 patches | 256K | Q4_K_XL / q8_0 | KV cost within noise |
 | `inkling2-mini-1m.service` | llama.cpp mix + 5 patches | 1M | IQ3_XXS / q4_0 | proven at 968K (3/3), 37 min to read |
