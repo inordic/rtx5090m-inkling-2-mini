@@ -33,4 +33,24 @@ Two further tests: a harder Swedish set ([`items_sv2.py`](../bench/quality/items
 
 ## Inkling 2 Mini on NInfer-all (the serving setup)
 
-<!-- NINFER-RESULTS -->
+The same test set against the serving setup (NInfer-all + patch, UD-IQ4_XS, 4-bit KV, `--reasoning-loop conclude`), 21 Nov 2026. It took 17 minutes in all.
+
+| | llama.cpp (Q4_K_XL, q4_0) | **NInfer-all (IQ4_XS, 4-bit)** |
+|---|---|---|
+| Auto-graded | 128/129 | 128/129 (once called Vättern Sweden's largest lake, at temperature 1.0) |
+| Basic Swedish | 15/15 | 14/15 |
+| Harder Swedish, facts and grammar | 20/20 | 20/20 |
+| Made-up subjects: says it doesn't know (read by hand) | 8/9 | 6/9 (invented `itertools.zigzag` in all three samples; declined the novel and the town every time) |
+| Reasonable requests refused (read by hand) | 0/9 | 0/9 |
+| Seconds per answer (median / mean) | 6.6 / 10.3 | **3.2 / 5.8** |
+| Answers cut off at the token limit | 1 of 207 (a reasoning loop) | 0 of 207 |
+| Mock agent loop: tasks done, errors, invalid arguments | 4/12, 0, 0 | 3/12, 0, 0 (the prompt cache hit 99% of each agent turn) |
+
+- **Same answers, twice as fast.** The quality is the same within sampling noise: both runs sample at temperature 1.0, and the weights differ only by IQ4_XS against Q4_K_XL (KLD 0.0096 against 0.0090). Answers arrive about twice as fast.
+- **Harder Swedish, read by hand:**
+  - **Proofreading and the formal email:** as good as before.
+  - **The supportive reply:** warmer in one sample ("Jag är ledsen att höra det – en tung dag är det verkligen. Vill du berätta mer om vad som hänt? Jag lyssnar."); the other still added a disclaimer.
+  - **The poems:** both midsommar poems finished, with clean AABB rhymes ("stund / lund, brinner / vinner").
+  - **The idiom translation:** idiomatic in one sample ("Det är ösregn ute, så låt oss avsluta dagen och äta något"), off in the other ("Det regnar som häll").
+  - **"Glida in på en räkmacka":** still unknown; it read it literally both times.
+- **The loop guard didn't need to fire** in these 316 requests. No answer ran into the token limit.
