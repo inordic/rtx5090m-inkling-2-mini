@@ -2,9 +2,9 @@
 
 How to serve Thinking Machines' [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) fast and with a very long context on one **24 GB Blackwell GPU**. We measured everything on an RTX 5090 Laptop GPU: the mobile GB203 chip with 24 GB GDDR7, 896 GB/s and a 175 W cap. The model is a looped 26B MoE with 3.4B active parameters (5.4B with its three passes), a 1M-token native context and image input. Other 24 GB `sm_120` cards should behave alike, but we haven't tested any.
 
-The serving setup is [NInfer-all](https://github.com/iamwavecut/ninfer-all) with [two patches from this repo](patches/ninfer-all), and Unsloth's UD-IQ4_XS weights imported without requantizing.
+The serving setup is [NInfer-all](https://github.com/iamwavecut/ninfer-all) with [two patches from this repo](patches/ninfer-all), and Unsloth's UD-IQ4_XS weights imported without requantizing. We run it with a 1M-token context, the experts in host RAM, and images on; [RECIPE.md](RECIPE.md) is the full setup.
 
-| Same GPU, one request | llama.cpp: Unsloth's Inkling build + our 5 patches | NInfer-all 2026-11-21.2 as released | **This repo: NInfer-all + patch** |
+| Same GPU, one request | llama.cpp: Unsloth's Inkling build + our 5 patches | NInfer-all 2026-11-21.2 as released | **This repo: NInfer-all + patches** |
 |---|---:|---:|---:|
 | Context that fits | 512K (Q4_K_XL); 1M with 3-bit weights | ~210K (F16 KV only) | **736K with images; 1M with experts in RAM** |
 | Prefill, 2K / 10K-token prompt | 1,897 / 1,618 tok/s | 3,263 / 2,630 | **3,223 / 2,907** |
@@ -87,14 +87,14 @@ Thinking Machines' own release (NVFP4 + MXFP8 safetensors, 19.5 GB, plus a 0.6 G
 
 ## Build it
 
-[BUILD.md](BUILD.md) walks through it:
+[RECIPE.md](RECIPE.md) is the full setup, from an empty container to the served model:
 
-1. CUDA 13.2.2 or newer. 13.2.0 and 13.2.1 miscompile some ggml kernels for `sm_120a`.
-2. NInfer-all at the pinned release with the patch.
+1. An LXC container with the GPU passed in. Then CUDA 13.2.2 or newer. 13.2.0 and 13.2.1 miscompile some ggml kernels for `sm_120a`.
+2. NInfer-all at the pinned release with the two patches.
 3. The model files at pinned revisions, converted to a NInfer artifact.
-4. The serving unit.
+4. The serving unit (1M, experts in host RAM), and optionally the web panel.
 
-Optional extras: the llama.cpp profiles for 512K and 1M, and a small patch that lets a NInfer-based web panel read NInfer-all's model and metrics formats.
+Optional extras: the llama.cpp profiles for 512K and 1M.
 
 | Path | What it is |
 |---|---|

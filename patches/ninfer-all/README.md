@@ -1,6 +1,6 @@
 # NInfer-all patch
 
-Two commits on NInfer-all release `2026-11-21.2` (`395ce8b85627`), touching only `src/models/inkling2/` (`kernels.h`, `kernels.cu`, `executor.cpp`). Apply both, in order, with `git am`. [BUILD.md](../../BUILD.md#3-ninfer-all-with-the-patch) lists the environment variables that switch each part.
+Two commits on NInfer-all release `2026-11-21.2` (`395ce8b85627`), touching only `src/models/inkling2/` (`kernels.h`, `kernels.cu`, `executor.cpp`). Apply both, in order, with `git am`. [RECIPE.md](../../RECIPE.md#3-ninfer-all-with-the-patches) lists the environment variables that switch each part.
 
 - **8- and 4-bit KV for the full-attention visits.** q8_0 or q4_0 slots (136 / 72 bytes against 256). `kv_post` quantizes a warp's 32 values per block, and the attention kernel dequantizes while it fills its F16 shared-memory tile. The 4-bit cache adds a normalized 128-point Walsh-Hadamard rotation:
   - of K (after its clip) and V, when they are written;
