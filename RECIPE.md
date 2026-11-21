@@ -5,7 +5,7 @@ The complete setup we run, in order. It takes about an hour, most of it the NInf
 | Input | Pin |
 |---|---|
 | NInfer-all | release `2026-11-21.2`, commit `395ce8b85627bcb2d53a1a81623088eab755443c` |
-| Unsloth GGUFs | `unsloth/Inkling-2-Mini-GGUF` at `ae9327c5fbc7333116ba32eee78bb5d2bbefae4f`. We downloaded from `7debc574`, which Unsloth's history squash removed on 22 Nov; the files we use have the same SHA-256 at `ae9327c5` |
+| Unsloth GGUFs | `unsloth/Inkling-2-Mini-GGUF` at `ae9327c5fbc7333116ba32eee78bb5d2bbefae4f`. We downloaded from `7debc574`, which Unsloth's history squash removed on 21 Nov (00:46 UTC); the files we use have the same SHA-256 at `ae9327c5` |
 | Release config and tokenizer | `thinkingmachines/Inkling-2-Mini` at `1fb4134b9a74f9681054f4ef82e4bf1f458a2337` |
 | CUDA toolkit | 13.2.2 (nvcc 13.2.86). Not 13.2.0 or 13.2.1: their `cicc` miscompiles ggml's IQ1_S/IQ2_S/IQ3_S kernels for `sm_120a` |
 | llama.cpp (optional) | upstream tag `b12572` plus the PRs in [`patches/llama.cpp/mix2-prs.txt`](patches/llama.cpp/mix2-prs.txt) |
