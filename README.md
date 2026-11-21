@@ -2,7 +2,11 @@
 
 How to serve Thinking Machines' [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) fast and with a very long context on one **24 GB Blackwell GPU**. We measured everything on an RTX 5090 Laptop GPU: the mobile GB203 chip with 24 GB GDDR7, 896 GB/s and a 175 W cap. The model is a looped 26B MoE with 3.4B active parameters (5.4B with its three passes), a 1M-token native context and image input. Other 24 GB `sm_120` cards should behave alike, but we haven't tested any.
 
-The serving setup is [NInfer-all](https://github.com/iamwavecut/ninfer-all) with [two patches from this repo](patches/ninfer-all), and Unsloth's UD-IQ4_XS weights imported without requantizing. We run it with a 1M-token context, the experts in host RAM, and images on; [RECIPE.md](RECIPE.md) is the full setup.
+The serving setup is [NInfer-all](https://github.com/iamwavecut/ninfer-all) with [two patches from this repo](patches/ninfer-all), and Unsloth's GGUF weights imported without requantizing.
+- **What we run:** UD-Q4_K_XL weights with an 8-bit KV cache, a 1M-token context with the experts in host RAM, and images on. This is the quality-first setup: the weights are as good as 8-bit (KLD 0.0090) and the 8-bit cache costs nothing measurable, even at 196K windows.
+- **Faster alternative:** UD-IQ4_XS weights with a 4-bit cache, 2–7% faster.
+
+[RECIPE.md](RECIPE.md) is the full setup.
 
 | Same GPU, one request | llama.cpp: Unsloth's Inkling build + our 5 patches | NInfer-all 2026-11-21.2 as released | **This repo: NInfer-all + patches** |
 |---|---:|---:|---:|
@@ -15,7 +19,25 @@ The serving setup is [NInfer-all](https://github.com/iamwavecut/ninfer-all) with
 | Decode deep in the context | 39 at 230K, 26 at 470K, 14.5 at 968K | 58 at 124K | **78 at 124K, 48 at 387K, 24 at 968K** |
 | KV-cache quality cost (mean NLL) | q4_0: KLD +0.0036 | none (F16) | **+0.05% (4-bit), +0.03% (8-bit)** |
 
-The llama.cpp column is the best llama.cpp we built. Unsloth's released builds run out of memory between 64K and 128K. The rows at 2K/10K use the same IQ4_XS weights in every column. The long-prompt rows are retrieval runs, and every answer was exact. The released NInfer-all can't hold a long context, so its long-prompt numbers come from our 8-bit KV build before the other two changes; the attention kernels were the released ones. The raw data is in [`results/`](results/).
+The right-hand column is the faster IQ4_XS setup with a 4-bit cache; the setup we serve is compared with it [below](#quality-first-what-we-serve). The llama.cpp column is the best llama.cpp we built. Unsloth's released builds run out of memory between 64K and 128K. The rows at 2K/10K use the same IQ4_XS weights in every column. The long-prompt rows are retrieval runs, and every answer was exact. The released NInfer-all can't hold a long context, so its long-prompt numbers come from our 8-bit KV build before the other two changes; the attention kernels were the released ones. The raw data is in [`results/`](results/).
+
+## Quality first: what we serve
+
+Both NInfer-all setups, with the experts in host RAM and a 1M context. Loss is mean NLL from `ninfer-perplexity`. "Hard retrieval" means four look-alike decoys (a revoked old code, and codes for near-identical project names) and two-step lookups (a note names an alias, and another note far away holds the alias's code), at 184K–190K and 471K–477K tokens.
+
+| | **UD-Q4_K_XL, 8-bit KV (served)** | UD-IQ4_XS, 4-bit KV (faster) |
+|---|---:|---:|
+| Loss, 196K-token window (novel text) | **2.19206** | 2.19444 (+0.11%) |
+| Loss, 32K windows (fiction, Swedish, code) | **1.44539** | 1.44673 (+0.09%) |
+| Hard retrieval, 200K and 500K | **6/6** | 6/6 |
+| Plain retrieval at 387K / 968K | exact / exact | exact / exact |
+| Decode, short chat / after 10K | 112 / 102 tok/s | 115 / 104 |
+| Prefill 10K / ~477K / ~968K | 2,922 / 1,220 / 779 tok/s | 2,904 / 1,258 / 812 |
+| Decode at ~477K / ~968K | 38 / 19 tok/s | 41 / 24 |
+
+- **Where the quality comes from.** The 4-bit cache's cost grows with the window: +0.05% at 32K and +0.09% at 196K. The 8-bit cache stays at rounding level (−0.006% at 196K).
+- **The weights.** Q4_K_XL edges out IQ4_XS: 1.44534 against 1.44580 at 32K with an F16 cache. That matches llama.cpp's KLD against Q8_K_XL: 0.0090, at the noise floor, against 0.0096.
+- **What it costs.** The served setup is 2–4% slower on short chats and long prompts, and 7–21% slower decoding deep in a long context, where its larger cache leaves less room for the GPU's expert cache.
 
 ## Models
 
@@ -25,11 +47,13 @@ Everything comes from two Hugging Face repositories, pinned to the revisions we 
 
 | File | Bytes | Role |
 |---|---:|---|
-| `Inkling-2-Mini-UD-IQ4_XS.gguf` (Unsloth) | 15,733,755,232 | **The weights we serve.** Experts are Thinking Machines' own NVFP4 in 20 of 24 layers, and Q5_K/Q4_K/IQ4_XS gate-up with Q5_0/IQ4_NL down in the other 4. Attention is Q8_0 (Q6_K/Q5_K in 7 layers), embeddings Q8_0, head Q6_K. KLD 0.0096 against UD-Q8_K_XL |
+| **`Inkling-2-Mini-UD-Q4_K_XL.gguf`** (Unsloth) | 17,629,759,456 | **The weights we serve** (1M unit). Experts are Thinking Machines' own NVFP4 in 20 of 24 layers; the other 4 layers and the attention are K-quants. KLD 0.0090 against UD-Q8_K_XL, at the noise floor |
+| `Inkling-2-Mini-UD-IQ4_XS.gguf` (Unsloth) | 15,733,755,232 | The faster alternative (736K unit). Experts NVFP4 in 20 of 24 layers, and Q5_K/Q4_K/IQ4_XS gate-up with Q5_0/IQ4_NL down in the other 4. Attention is Q8_0 (Q6_K/Q5_K in 7 layers), embeddings Q8_0, head Q6_K. KLD 0.0096 |
 | `mmproj-F16.gguf` (Unsloth) | 639,348,160 | The vision tower, for image input |
 | `dspark-Inkling-2-Mini-Q8_0.gguf` (Unsloth) | 402,278,560 | The DSpark block drafter. It is carried in the artifact but switched off (`--spec none`), see below |
 | `config.json`, `tokenizer.json`, `tokenizer_config.json`, `chat_template.jinja`, `generation_config.json` (Thinking Machines) | | The tokenizer, chat template (reasoning effort, tool calls) and config the converter reads |
-| **`Inkling-2-Mini-UD-IQ4_XS-ninfer-v3.ninfer`** (built here) | 16,790,806,016 | The three GGUFs in NInfer's format, made by [`scripts/03-convert.sh`](scripts/03-convert.sh) without requantizing. This is the file the server loads |
+| **`Inkling-2-Mini-UD-Q4_K_XL-ninfer-v3.ninfer`** (built here) | 18,686,810,112 | The weights, vision tower and drafter in NInfer's format, made by [`scripts/03-convert.sh`](scripts/03-convert.sh) without requantizing. This is the file the 1M unit loads |
+| `Inkling-2-Mini-UD-IQ4_XS-ninfer-v3.ninfer` (built here) | 16,790,806,016 | The same from IQ4_XS, for the 736K unit (`WEIGHTS=UD-IQ4_XS scripts/03-convert.sh`) |
 
 NInfer-all's author publishes a conversion of the same GGUF, [`WaveCut/Inkling-2-Mini-UD-IQ4_XS-NInfer-v3`](https://huggingface.co/WaveCut/Inkling-2-Mini-UD-IQ4_XS-NInfer-v3). At revision `50d6ad6` it is 16,494,910,976 bytes, a different size from ours, so we measured only our own conversion.
 
@@ -37,7 +61,7 @@ NInfer-all's author publishes a conversion of the same GGUF, [`WaveCut/Inkling-2
 
 | File | Bytes | Role |
 |---|---:|---|
-| `Inkling-2-Mini-UD-Q4_K_XL.gguf` | 17,629,759,456 | The 256K and 512K profiles. KLD 0.0090, the same as Q8 within noise |
+| `Inkling-2-Mini-UD-Q4_K_XL.gguf` | 17,629,759,456 | Also the 256K and 512K llama.cpp profiles |
 | `Inkling-2-Mini-UD-IQ3_XXS.gguf` | 11,663,309,504 | The 1M profile. KLD 0.0237 with q4_0 KV |
 | `Inkling-2-Mini-UD-Q3_K_XL.gguf` | 13,631,778,016 | Measured only (KLD 0.0148 with q8_0 KV) |
 | `Inkling-2-Mini-UD-Q8_K_XL.gguf` | 22,867,451,616 | The reference for every KLD number |
@@ -82,7 +106,7 @@ Thinking Machines' own release (NVFP4 + MXFP8 safetensors, 19.5 GB, plus a 0.6 G
   - Inkling matches it on maths, logic, facts, code and Swedish grammar, at 128/129 auto-graded items.
   - It says "I don't know" about made-up subjects 8 times out of 9.
   - It loses a blind Swedish writing comparison 3–9: its Swedish is correct but sounds translated.
-- **It thinks long and sometimes loops.** Serve it with `--reasoning-loop conclude` (NInfer-all), and cap output tokens on other engines.
+- **It thinks long and sometimes loops.** On NInfer-all, `--reasoning-loop conclude` stops a looping reply after about 2,560 thinking tokens, with no answer: Inkling can't be made to close its thinking early. On other engines, cap the output tokens.
 - **It reads some planted secrets as credentials.** Asked to retrieve an "access code" from a long document, it sometimes refused. Our retrieval tests plant "catalog numbers" instead.
 
 ## Build it

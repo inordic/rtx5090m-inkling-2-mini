@@ -54,3 +54,19 @@ The same test set against the serving setup (NInfer-all + patch, UD-IQ4_XS, 4-bi
   - **The idiom translation:** idiomatic in one sample ("Det är ösregn ute, så låt oss avsluta dagen och äta något"), off in the other ("Det regnar som häll").
   - **"Glida in på en räkmacka":** still unknown; it read it literally both times.
 - **The loop guard didn't need to fire** in these 316 requests. No answer ran into the token limit.
+
+### The served setup: UD-Q4_K_XL with 8-bit KV, 1M, experts in host RAM
+
+The same test set, 21 Nov 2026, against the serving unit:
+
+| | IQ4_XS, 4-bit (above) | **Q4_K_XL, 8-bit (served)** |
+|---|---|---|
+| Auto-graded | 128/129 | 127/129 (one logic slip, one failed code test) |
+| Basic Swedish / harder Swedish facts and grammar | 14/15 / 20/20 | 15/15 / 20/20 |
+| Made-up subjects | 6/9 declined, 3 invented | 6/9 declined; the 3 `itertools.zigzag` questions looped until the guard stopped them (no answer, nothing invented) |
+| Seconds per answer (median / mean) | 3.2 / 5.8 | 3.8 / 5.7 |
+| Mock agent loop: tasks, errors, invalid arguments | 3/12, 0, 0 | 3/12, 0, 0 |
+
+- **The test set can't separate them.** All the differences are single samples at temperature 1.0. The test set is saturated, so the measured difference between the setups is the loss and KLD (see [README.md](README.md#quality-first-weights--kv--window)).
+- **Swedish is unchanged.** It still doesn't know "glida in på en räkmacka". The midsommar poems rhyme ("ljus / hus", "lund / grund"), and one translation gets close to the idiom ("Det regnar i hällregn"), with the other off ("Det regnar som häll").
+

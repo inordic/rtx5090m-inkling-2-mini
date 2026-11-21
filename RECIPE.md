@@ -12,7 +12,7 @@ The complete setup we run, in order. It takes about an hour, most of it the NInf
 
 Run the scripts as root, from the repository root, inside the container.
 
-**What runs at the end:** `inkling2-mini-ninfer-1m.service`. That is NInfer-all with this repo's two patches, the UD-IQ4_XS weights, 4-bit KV, 1M context with the experts in host RAM, images on, and the reasoning-loop guard, serving an OpenAI-compatible API on port 8080. Optionally, the web panel on 8081/8443.
+**What runs at the end:** `inkling2-mini-ninfer-1m.service`. That is NInfer-all with this repo's two patches, the UD-Q4_K_XL weights, an 8-bit KV cache, 1M context with the experts in host RAM, images on, and the reasoning-loop guard, serving an OpenAI-compatible API on port 8080. Optionally, the web panel on 8081/8443.
 
 ## 0. The container
 
@@ -53,8 +53,8 @@ This installs the build tools and the CUDA 13.2 toolkit (not the driver) and cre
 ## 2. Model files
 
 ```bash
-scripts/01-download.sh                    # UD-IQ4_XS, vision projector, DSpark drafter, release config
-LLAMA_PROFILES=1 scripts/01-download.sh   # also UD-Q4_K_XL and UD-IQ3_XXS for the llama.cpp profiles
+scripts/01-download.sh                    # UD-Q4_K_XL and UD-IQ4_XS, vision projector, DSpark drafter, release config
+LLAMA_PROFILES=1 scripts/01-download.sh   # also UD-IQ3_XXS for the llama.cpp 1M profile
 ```
 
 ## 3. NInfer-all with the patches
@@ -80,40 +80,42 @@ The sliding-window rings, their checkpoints, the prompt staging rings and the DS
 ## 4. The NInfer artifact
 
 ```bash
-scripts/03-convert.sh
+scripts/03-convert.sh                     # UD-Q4_K_XL, for the 1M unit (18,686,810,112 bytes)
+WEIGHTS=UD-IQ4_XS scripts/03-convert.sh   # UD-IQ4_XS, for the 736K unit
 ```
 
-NInfer's converter reads the weights from the GGUFs and the tokenizer, chat template and config from the release. It imports every matrix row for row, without requantizing:
+NInfer's converter reads the weights from the GGUFs and the tokenizer, chat template and config from the release. It imports every matrix row for row, without requantizing. For UD-IQ4_XS:
 - **Experts:** NVFP4 in 20 of the 24 layers (Thinking Machines' own); Q5_K, Q4_K or IQ4_XS gate/up and Q5_0 or IQ4_NL down in the other 4.
 - **Attention:** Q8_0, with Q6_K or Q5_K in 7 layers.
 - **Embeddings and head:** Q8_0 embeddings, Q6_K head.
 - **Small parts:** FP32.
 - **Also included:** the vision tower and the DSpark drafter.
 
-The result is one file of 16,790,806,016 bytes in `/opt/models/inkling/ninfer/`, the same size NInfer-all's documentation lists. It takes about 2 minutes.
+The IQ4_XS result is 16,790,806,016 bytes, the same size NInfer-all's documentation lists. UD-Q4_K_XL keeps the same NVFP4 experts and has K-quants elsewhere. Each conversion takes about 2 minutes and writes one file to `/opt/models/inkling/ninfer/`.
 
 ## 5. Serve
 
 ```bash
-scripts/04-serve.sh                      # 1M: inkling2-mini-ninfer-1m (what we run)
-PROFILE=ninfer scripts/04-serve.sh       # 736K: experts on the GPU, 6% faster short chats
+scripts/04-serve.sh                      # 1M: inkling2-mini-ninfer-1m (what we run): Q4_K_XL, 8-bit KV
+PROFILE=ninfer scripts/04-serve.sh       # 736K: IQ4_XS, 4-bit KV, experts on the GPU, the fastest
 ```
 
 This installs all the units and starts one. The 1M unit, [`config/systemd/inkling2-mini-ninfer-1m.service`](config/systemd/inkling2-mini-ninfer-1m.service), runs:
 
 ```
-HOME=/root NINFER_INKLING_KV_Q4=1 NINFER_INKLING_DECODE_SPLITS=128 \
-ninfer-serve Inkling-2-Mini-UD-IQ4_XS-ninfer-v3.ninfer --model-id inkling2-mini \
+HOME=/root NINFER_INKLING_KV_Q8=1 NINFER_INKLING_DECODE_SPLITS=128 \
+ninfer-serve Inkling-2-Mini-UD-Q4_K_XL-ninfer-v3.ninfer --model-id inkling2-mini \
   --max-context 1048576 --spec none --expert-residency host \
   --vision --vision-residency overlay --reasoning-loop conclude --host 0.0.0.0 --port 8080
 ```
 
 - **Experts in host RAM:** `--expert-residency host` pins the 13.1 GiB of routed experts in host memory. The GPU keeps an elastic cache of them: at short context it holds every expert, and as a conversation grows its KV takes the space and the least-used experts are dropped.
-  - Short chats decode at 114 tok/s, against 121 with every expert on the GPU.
-  - A 968K-token document reads in 20 minutes and decodes at 24 tok/s.
+  - Short chats decode at 112 tok/s, against 121 for IQ4_XS with every expert on the GPU.
+  - A 968K-token document reads in 21 minutes and decodes at 19 tok/s.
+- **The 8-bit cache:** 17 KiB a token, up to 17.9 GB at 1M, growing as the conversation does. It costs nothing measurable in quality; 4-bit costs +0.09% NLL at 196K windows.
 - **Context:** 1M tokens. The 736K unit (`inkling2-mini-ninfer.service`, `--max-context 753664`, experts on the GPU) holds 786K without `--vision`.
 - **Vision overlay:** the vision tower lives in pinned host memory and borrows 156 MiB of the GPU only while it encodes an image.
-- **Reasoning loops:** `--reasoning-loop conclude` checks the thinking every 512 tokens. When it repeats whole passages, the thinking is closed and the model answers.
+- **Reasoning loops:** `--reasoning-loop conclude` checks the thinking every 512 tokens for repeated passages. Inkling has no way to close its thinking early, so for this model the guard stops the reply: `finish_reason` is `length` and there is no answer text. That happens after about 2,560 thinking tokens (24 s) instead of at the request's limit. We saw it on 3 of 207 test answers, all on the same question about a made-up Python function.
 - **First start:** NInfer calibrates its routes for the card, which takes 1–3 minutes, and keeps the profile under root's home. That is why the unit sets `HOME=/root`.
 - **Memory:** the GPU holds 19–23.7 of its 24.5 GB, depending on the profile and how far the KV has grown.
 - **API:** OpenAI-compatible at `http://<host>:8080/v1`, with llama.cpp-style `timings` in responses and `llamacpp:*` / `ninfer:*` counters on `/metrics`. The model id is checked: send `"model": "inkling2-mini"`.
@@ -123,7 +125,7 @@ The other units are alternatives. Each one conflicts with the rest, so starting 
 
 | Unit | Engine | Context | Weights / KV | Notes |
 |---|---|---|---|---|
-| **`inkling2-mini-ninfer-1m.service`** | NInfer-all + patches | 1M | IQ4_XS / 4-bit, experts in host RAM | **what we run.** Images; exact at 968K: 20 min to read, 24 tok/s; short chats 114 tok/s |
+| **`inkling2-mini-ninfer-1m.service`** | NInfer-all + patches | 1M | Q4_K_XL / 8-bit, experts in host RAM | **what we run.** Images; exact at 968K (21 min to read, 19 tok/s) and on decoys and two-step lookups at 500K; short chats 112 tok/s |
 | `inkling2-mini-ninfer.service` | NInfer-all + patches | 736K | IQ4_XS / 4-bit | images; short chats 121 tok/s; exact at 694K |
 | `inkling2-mini-512k.service` | llama.cpp mix + 5 patches | 512K | Q4_K_XL / q4_0 | proven at 470K |
 | `inkling2-mini-256k.service` | llama.cpp mix + 5 patches | 256K | Q4_K_XL / q8_0 | KV cost within noise |

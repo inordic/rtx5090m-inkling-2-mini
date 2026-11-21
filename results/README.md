@@ -104,6 +104,32 @@ llama.cpp, mean KLD against UD-Q8_K_XL with f16 KV on the same text, 4 × 32K to
 | IQ3_XXS + q8_0 | 0.0212 | 94.9% |
 | IQ3_XXS + q4_0 | 0.0237 | 94.5% |
 
+## Quality first: weights × KV × window
+
+`ninfer-perplexity --disjoint`, both patches. The 196K window is one window over a slice of the Gutenberg haystack (`bench/make_hay.py`); the 32K windows cover the 131K-token mixed text. [`raw/quality-phase.txt`](raw/quality-phase.txt).
+
+| Weights | KV | 32K windows | 196K window |
+|---|---|---:|---:|
+| UD-IQ4_XS | F16 | 1.445798 | 2.192467 |
+| UD-IQ4_XS | 8-bit | | 2.192344 |
+| UD-IQ4_XS | 4-bit (rotated) | 1.446725 | 2.194444 |
+| UD-Q4_K_XL | F16 | 1.445335 | |
+| **UD-Q4_K_XL** | **8-bit** | **1.445386** | **2.192057** |
+| UD-Q4_K_XL | 4-bit (rotated) | | 2.193374 |
+
+Hard retrieval, experts in host RAM, 1M context: four decoys (a revoked old code, and look-alike project names), asked at depths 0.3 and 0.6, plus a two-step alias lookup at depth 0.4. [`raw/hard-retrieval.jsonl`](raw/hard-retrieval.jsonl).
+
+| Setup | ~187K tokens | ~475K tokens | Prefill / decode at ~475K |
+|---|---|---|---:|
+| **UD-Q4_K_XL, 8-bit KV** | 3/3 | 3/3 | 1,220 / 38.3 |
+| UD-IQ4_XS, 4-bit KV | 3/3 | 3/3 | 1,258 / 41.2 |
+
+UD-Q4_K_XL with 8-bit KV and experts in host RAM:
+- **Startup:** it starts at 1M with 17.9 GB of KV at most, and a 15.1 GB expert cache holding every expert at first.
+- **Short context:** decode 112.0 tok/s, 102.1 after 10K tokens; prefill 2,922 tok/s at 10K.
+- **Long documents:** 387K exact (1,371 tok/s prefill, 43.0 decode); 968K exact (779 tok/s, 20.7 min; 19.3 decode).
+- **With the experts on the GPU instead:** the larger weights fit less than 327K at 8-bit, and less than 655K at 4-bit.
+
 ## Model quality
 
 See [quality.md](quality.md).

@@ -87,3 +87,15 @@ Inkling's attention score is `scale q·k + (d < 1024 ? r·table[d] : 0)`, plus a
 - **Format.** NInfer-all returns llama.cpp-style `timings`, so llama-server clients and our tests work unchanged. It checks the model id. Its `/metrics` are `llamacpp:*` plus `ninfer:*`.
 - **Prefix reuse.** A sequence resumes from states kept at turn ends. A growing conversation is reused; a new question at the end of the same long user message is read again in full.
 - **Loops.** `--reasoning-loop conclude` checks every 512 thinking tokens for repeated passages, closes the thinking and lets the model answer. `--default-max-tokens` caps requests that set no limit.
+
+## 10. Quality first
+
+After 1M worked, the question became which weights and KV to serve. Retrieval and speed were settled; quality was measured with `ninfer-perplexity`.
+
+- **The KV cache.** At a 196K window, the 8-bit cache scores 2.192344 against F16's 2.192467: rounding level. The 4-bit cache scores 2.194444, +0.090%, against +0.05% at 32K windows. Its cost grows with the window, as the noise of more keys adds up in the softmax.
+- **The weights.** UD-Q4_K_XL scores 1.445335 against IQ4_XS's 1.445798 at 32K with F16 KV (−0.03%), and 2.192057 against 2.192344 at 196K with 8-bit KV. That agrees with llama.cpp's KLD against Q8_K_XL: 0.0090, at the noise floor, against 0.0096.
+- **The fit.** Q4_K_XL is 1.9 GB larger. With the experts on the GPU it holds under 327K at 8-bit. With `--expert-residency host` it starts at 1M with 8-bit KV, and the elastic cache trades experts for KV as a conversation grows.
+- **Speed.** Short chats: 112.0 tok/s (102.1 after 10K), against 114.9 (104.2) for IQ4_XS with 4-bit and the experts in host RAM. Prefill at 10K: 2,922 tok/s. At ~477K: 1,220 tok/s prefill and 38.3 decode, against 1,258 and 41.2. At 968K: 779 and 19.3, against 812 and 24.4. Deep contexts leave less room for the expert cache.
+- **Hard retrieval.** Both setups answered all six questions: four decoys at depths 0.3 and 0.6, and a two-step alias lookup, at ~187K and ~475K tokens. Muse Glimmer 30B, for comparison, failed the same kinds of questions at 94K.
+- **Decision.** Serve Q4_K_XL with 8-bit KV at 1M with the experts in host RAM. It has the lowest loss at every window we measured, for 2–4% of speed in normal use. The IQ4_XS 4-bit unit stays as the fastest option.
+

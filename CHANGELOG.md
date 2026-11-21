@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-21, late evening
+
+- **Quality first:** the 1M unit now serves UD-Q4_K_XL with an 8-bit KV cache, instead of UD-IQ4_XS with 4-bit. NLL −0.11% at a 196K window and −0.09% at 32K. 6/6 on decoy and two-step retrieval at 200K and 500K. Exact at 387K and 968K. 2–4% slower on short chats and long prompts, and 7–21% slower decoding deep in the context.
+- The 4-bit cache's NLL cost grows with the window (+0.05% at 32K, +0.09% at 196K); the 8-bit one stays at rounding level.
+- `scripts/03-convert.sh` takes `WEIGHTS`, and `01-download.sh` fetches both weight files.
+
 ## 2026-11-21, evening
 
 - **RECIPE.md** (replaces BUILD.md): the full setup, from the LXC container and GPU passthrough to the served model and the web panel ([`scripts/05-panel.sh`](scripts/05-panel.sh), [`config/ninfer-ui/`](config/ninfer-ui)). `scripts/04-serve.sh` starts the 1M profile by default.

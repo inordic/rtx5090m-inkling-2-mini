@@ -1,0 +1,41 @@
+16:46 long-iq4xs-f16 | tokens 196607 nll 2.192467 ppl 8.957279 | score rate: 1187.1 tok/s 
+16:49 long-iq4xs-q8 | tokens 196607 nll 2.192344 ppl 8.956179 | score rate: 1115.6 tok/s 
+16:52 long-iq4xs-q4 | tokens 196607 nll 2.194444 ppl 8.975009 | score rate: 1130.0 tok/s 
+PPL_MATRIX_DONE
+16:54 kld-iq4xs-f16 | tokens 131068 nll 1.445798 ppl 4.245240 | score rate: 1558.7 tok/s 
+16:55 kld-q4kxl-f16 | tokens 131068 nll 1.445335 ppl 4.243274 | score rate: 1553.3 tok/s 
+16:57 kld-q4kxl-q8 | tokens 131068 nll 1.445386 ppl 4.243491 | score rate: 1535.6 tok/s 
+17:00 long-q4kxl-q8 | tokens 196607 nll 2.192057 ppl 8.953609 | score rate: 1115.4 tok/s 
+17:03 long-q4kxl-q4 | tokens 196607 nll 2.193374 ppl 8.965415 | score rate: 1128.8 tok/s 
+PPL_MATRIX_DONE
+----
+17:03:42 ctx=1048576 [--spec none --expert-residency host --vision --vision-residency overlay] q8=1 q4=0 | UP | 21896 MiB | Inkling 2: 1 sequence(s), prompt chunks of 2048 tokens, F16 KV 17893 MiB at most, growing with the sequences beside an elastic expert ca
+17:03:54 ctx=917504 [--spec none --expert-residency host --vision --vision-residency overlay] q8=1 q4=0 | UP | 21896 MiB | Inkling 2: 1 sequence(s), prompt chunks of 2048 tokens, F16 KV 15717 MiB at most, growing with the sequences beside an elastic expert cac
+17:04:06 ctx=786432 [--spec none --expert-residency host --vision --vision-residency overlay] q8=1 q4=0 | UP | 21896 MiB | Inkling 2: 1 sequence(s), prompt chunks of 2048 tokens, F16 KV 13541 MiB at most, growing with the sequences beside an elastic expert cac
+17:04:17 ctx=425984 [--spec none --vision --vision-residency overlay] q8=1 q4=0 | DOWN | 2 MiB | Inkling 2: the KV caches, histories, checkpoints and drafter state of 1 sequence(s) of 425984 tokens need 7505 MiB beside 512 MiB for the workspace and CUDA graphs
+17:04:26 ctx=327680 [--spec none --vision --vision-residency overlay] q8=1 q4=0 | DOWN | 2 MiB | Inkling 2: the workspace of 547 MiB and 320 MiB for the CUDA graphs need more than the 364 MiB free after the caches; lower --max-concurrency, --max-context or the
+FIT2_DONE
+17:04:37 ctx=1048576 [--spec none --expert-residency host --vision --vision-residency overlay] q8=0 q4=1 | UP | 21896 MiB | Inkling 2: 1 sequence(s), prompt chunks of 2048 tokens, F16 KV 9699 MiB at most, growing with the sequences beside an elastic expert cac
+17:04:47 ctx=655360 [--spec none --vision --vision-residency overlay] q8=0 q4=1 | DOWN | 2 MiB | Inkling 2: the workspace of 547 MiB and 320 MiB for the CUDA graphs need more than the 44 MiB free after the caches; lower --max-concurrency, --max-context or the 
+FIT2_DONE
+----
+q4kxl-q8 {"L": 200000, "depth": 0.3, "q": 0, "ok": true, "exact": true, "ptok": 183960, "cached": 0, "pp": 1899.5, "tg": 63.8, "tn": 305, "wall": 101.7, "finish": "stop", "reasoning_chars": 976, "ans"
+q4kxl-q8 {"L": 200000, "depth": 0.6, "q": 0, "ok": true, "exact": true, "ptok": 190119, "cached": 0, "pp": 1818.5, "tg": 63.5, "tn": 279, "wall": 109.0, "finish": "stop", "reasoning_chars": 868, "ans"
+q4kxl-q8 NEEDLE q4kxl-q8-decoys-200000 2/2
+q4kxl-q8 {"L": 200000, "depth": 0.4, "q": 0, "ok": true, "exact": true, "ptok": 183877, "cached": 0, "pp": 1834.1, "tg": 64.3, "tn": 339, "wall": 105.6, "finish": "stop", "reasoning_chars": 1169, "ans
+q4kxl-q8 NEEDLE q4kxl-q8-twostep-200000 1/1
+q4kxl-q8 {"L": 500000, "depth": 0.3, "q": 0, "ok": true, "exact": true, "ptok": 476660, "cached": 0, "pp": 1219.1, "tg": 38.1, "tn": 262, "wall": 398.0, "finish": "stop", "reasoning_chars": 844, "ans"
+q4kxl-q8 {"L": 500000, "depth": 0.6, "q": 0, "ok": true, "exact": true, "ptok": 471214, "cached": 0, "pp": 1223.1, "tg": 38.5, "tn": 257, "wall": 392.1, "finish": "stop", "reasoning_chars": 829, "ans"
+q4kxl-q8 NEEDLE q4kxl-q8-decoys-500000 2/2
+q4kxl-q8 {"L": 500000, "depth": 0.4, "q": 0, "ok": true, "exact": true, "ptok": 476577, "cached": 0, "pp": 1217.6, "tg": 38.3, "tn": 438, "wall": 403.0, "finish": "stop", "reasoning_chars": 1588, "ans
+q4kxl-q8 NEEDLE q4kxl-q8-twostep-500000 1/1
+iq4xs-q4 {"L": 200000, "depth": 0.3, "q": 0, "ok": true, "exact": true, "ptok": 183960, "cached": 0, "pp": 1921.3, "tg": 66.7, "tn": 318, "wall": 100.6, "finish": "stop", "reasoning_chars": 1015, "ans
+iq4xs-q4 {"L": 200000, "depth": 0.6, "q": 0, "ok": true, "exact": true, "ptok": 190119, "cached": 0, "pp": 1866.2, "tg": 65.8, "tn": 452, "wall": 108.8, "finish": "stop", "reasoning_chars": 1433, "ans
+iq4xs-q4 NEEDLE iq4xs-q4-decoys-200000 2/2
+iq4xs-q4 {"L": 200000, "depth": 0.4, "q": 0, "ok": true, "exact": true, "ptok": 183877, "cached": 0, "pp": 1881.0, "tg": 66.9, "tn": 334, "wall": 102.8, "finish": "stop", "reasoning_chars": 1147, "ans
+iq4xs-q4 NEEDLE iq4xs-q4-twostep-200000 1/1
+iq4xs-q4 {"L": 500000, "depth": 0.3, "q": 0, "ok": true, "exact": true, "ptok": 476660, "cached": 0, "pp": 1255.2, "tg": 41.1, "tn": 296, "wall": 387.1, "finish": "stop", "reasoning_chars": 970, "ans"
+iq4xs-q4 {"L": 500000, "depth": 0.6, "q": 0, "ok": true, "exact": true, "ptok": 471214, "cached": 0, "pp": 1262.7, "tg": 41.5, "tn": 241, "wall": 379.1, "finish": "stop", "reasoning_chars": 755, "ans"
+iq4xs-q4 NEEDLE iq4xs-q4-decoys-500000 2/2
+iq4xs-q4 {"L": 500000, "depth": 0.4, "q": 0, "ok": true, "exact": true, "ptok": 476577, "cached": 0, "pp": 1255.5, "tg": 41.1, "tn": 400, "wall": 389.5, "finish": "stop", "reasoning_chars": 1418, "ans
+iq4xs-q4 NEEDLE iq4xs-q4-twostep-500000 1/1
