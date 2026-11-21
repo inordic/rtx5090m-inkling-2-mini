@@ -16,6 +16,33 @@ The serving setup is [NInfer-all](https://github.com/iamwavecut/ninfer-all) with
 
 The llama.cpp column is the best llama.cpp we built. Unsloth's released builds run out of memory between 64K and 128K. The rows at 2K/10K use the same IQ4_XS weights in every column. The long-prompt rows are retrieval runs, and every answer was exact. The released NInfer-all can't hold a long context, so its long-prompt numbers come from our 8-bit KV build before the other two changes; the attention kernels were the released ones. The raw data is in [`results/`](results/).
 
+## Models
+
+Everything comes from two Hugging Face repositories, pinned to the revisions we measured: [`unsloth/Inkling-2-Mini-GGUF`](https://huggingface.co/unsloth/Inkling-2-Mini-GGUF) at `7debc574`, and [`thinkingmachines/Inkling-2-Mini`](https://huggingface.co/thinkingmachines/Inkling-2-Mini) at `1fb4134b`.
+
+**Serving (NInfer-all):**
+
+| File | Bytes | Role |
+|---|---:|---|
+| `Inkling-2-Mini-UD-IQ4_XS.gguf` (Unsloth) | 15,733,755,232 | **The weights we serve.** Experts are Thinking Machines' own NVFP4 in 20 of 24 layers, and Q5_K/Q4_K/IQ4_XS gate-up with Q5_0/IQ4_NL down in the other 4. Attention is Q8_0 (Q6_K/Q5_K in 7 layers), embeddings Q8_0, head Q6_K. KLD 0.0096 against UD-Q8_K_XL |
+| `mmproj-F16.gguf` (Unsloth) | 639,348,160 | The vision tower, for image input |
+| `dspark-Inkling-2-Mini-Q8_0.gguf` (Unsloth) | 402,278,560 | The DSpark block drafter. It is carried in the artifact but switched off (`--spec none`), see below |
+| `config.json`, `tokenizer.json`, `tokenizer_config.json`, `chat_template.jinja`, `generation_config.json` (Thinking Machines) | | The tokenizer, chat template (reasoning effort, tool calls) and config the converter reads |
+| **`Inkling-2-Mini-UD-IQ4_XS-ninfer-v3.ninfer`** (built here) | 16,790,806,016 | The three GGUFs in NInfer's format, made by [`scripts/03-convert.sh`](scripts/03-convert.sh) without requantizing. This is the file the server loads |
+
+NInfer-all's author publishes a conversion of the same GGUF, [`WaveCut/Inkling-2-Mini-UD-IQ4_XS-NInfer-v3`](https://huggingface.co/WaveCut/Inkling-2-Mini-UD-IQ4_XS-NInfer-v3). At revision `50d6ad6` it is 16,494,910,976 bytes, a different size from ours, so we measured only our own conversion.
+
+**llama.cpp profiles and the quality reference:**
+
+| File | Bytes | Role |
+|---|---:|---|
+| `Inkling-2-Mini-UD-Q4_K_XL.gguf` | 17,629,759,456 | The 256K and 512K profiles. KLD 0.0090, the same as Q8 within noise |
+| `Inkling-2-Mini-UD-IQ3_XXS.gguf` | 11,663,309,504 | The 1M profile. KLD 0.0237 with q4_0 KV |
+| `Inkling-2-Mini-UD-Q3_K_XL.gguf` | 13,631,778,016 | Measured only (KLD 0.0148 with q8_0 KV) |
+| `Inkling-2-Mini-UD-Q8_K_XL.gguf` | 22,867,451,616 | The reference for every KLD number |
+
+Thinking Machines' own release (NVFP4 + MXFP8 safetensors, 19.5 GB, plus a 0.6 GB MTP head) is what vLLM and SGLang load. It doesn't fit a useful context in 24 GB, so we didn't serve it.
+
 ## What we found
 
 1. **Only llama.cpp forks and NInfer-all run Inkling 2 Mini in 24 GB today.**
