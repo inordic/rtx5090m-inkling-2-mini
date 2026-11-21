@@ -55,7 +55,7 @@ Everything comes from two Hugging Face repositories, pinned to the revisions we 
 | **`Inkling-2-Mini-UD-Q4_K_XL-ninfer-v3.ninfer`** (built here) | 18,686,810,112 | The weights, vision tower and drafter in NInfer's format, made by [`scripts/03-convert.sh`](scripts/03-convert.sh) without requantizing. This is the file the 1M unit loads |
 | `Inkling-2-Mini-UD-IQ4_XS-ninfer-v3.ninfer` (built here) | 16,790,806,016 | The same from IQ4_XS, for the 736K unit (`WEIGHTS=UD-IQ4_XS scripts/03-convert.sh`) |
 
-NInfer-all's author publishes a conversion of the same GGUF, [`WaveCut/Inkling-2-Mini-UD-IQ4_XS-NInfer-v3`](https://huggingface.co/WaveCut/Inkling-2-Mini-UD-IQ4_XS-NInfer-v3). At revision `50d6ad6` it is 16,494,910,976 bytes, a different size from ours, so we measured only our own conversion.
+NInfer-all's author publishes a conversion of the same GGUF, [`WaveCut/Inkling-2-Mini-UD-IQ4_XS-NInfer-v3`](https://huggingface.co/WaveCut/Inkling-2-Mini-UD-IQ4_XS-NInfer-v3). At revision `50d6ad6` it is 16,494,910,976 bytes, because it was re-uploaded on 21 Nov with a Q8_0 vision tower. Its earlier BF16-tower upload was the size of ours. We measured only our own conversion.
 
 **llama.cpp profiles and the quality reference:**
 
