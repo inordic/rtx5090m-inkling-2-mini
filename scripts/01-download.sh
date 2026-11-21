@@ -5,7 +5,7 @@
 set -euo pipefail
 export HF_HUB_ENABLE_HF_TRANSFER=1
 HF=/opt/venv-hf/bin/hf
-U=unsloth/Inkling-2-Mini-GGUF;        UREV=7debc574b39833224c0a95f1a7b33858efcf3434
+U=unsloth/Inkling-2-Mini-GGUF;        UREV=ae9327c5fbc7333116ba32eee78bb5d2bbefae4f
 T=thinkingmachines/Inkling-2-Mini;     TREV=1fb4134b9a74f9681054f4ef82e4bf1f458a2337
 G=/opt/models/inkling/gguf; TM=/opt/models/inkling/tm
 mkdir -p $G $TM

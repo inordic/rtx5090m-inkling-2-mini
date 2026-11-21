@@ -1,6 +1,6 @@
 # Results
 
-All measurements come from one RTX 5090 Laptop GPU (GB203, 24 GB, 896 GB/s, 150–175 W), one request at a time, 20–21 Nov 2026. The weights are Unsloth's GGUFs at revision `7debc574`. The raw outputs are in [`raw/`](raw).
+All measurements come from one RTX 5090 Laptop GPU (GB203, 24 GB, 896 GB/s, 150–175 W), one request at a time, 20–21 Nov 2026. The weights are Unsloth's GGUFs at revision `ae9327c5`. The raw outputs are in [`raw/`](raw).
 
 ## Speed, short context (same UD-IQ4_XS weights)
 

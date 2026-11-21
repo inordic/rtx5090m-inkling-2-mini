@@ -41,7 +41,7 @@ Both NInfer-all setups, with the experts in host RAM and a 1M context. Loss is m
 
 ## Models
 
-Everything comes from two Hugging Face repositories, pinned to the revisions we measured: [`unsloth/Inkling-2-Mini-GGUF`](https://huggingface.co/unsloth/Inkling-2-Mini-GGUF) at `7debc574`, and [`thinkingmachines/Inkling-2-Mini`](https://huggingface.co/thinkingmachines/Inkling-2-Mini) at `1fb4134b`.
+Everything comes from two Hugging Face repositories, pinned to the revisions we measured: [`unsloth/Inkling-2-Mini-GGUF`](https://huggingface.co/unsloth/Inkling-2-Mini-GGUF) at `ae9327c5`, and [`thinkingmachines/Inkling-2-Mini`](https://huggingface.co/thinkingmachines/Inkling-2-Mini) at `1fb4134b`.
 
 **Serving (NInfer-all):**
 
