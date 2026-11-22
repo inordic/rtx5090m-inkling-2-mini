@@ -106,12 +106,18 @@ This installs all the units and starts one. The 1M unit, [`config/systemd/inklin
 HOME=/root NINFER_INKLING_KV_Q8=1 NINFER_INKLING_DECODE_SPLITS=128 \
 ninfer-serve Inkling-2-Mini-UD-Q4_K_XL-ninfer-v3.ninfer --model-id inkling2-mini \
   --max-context 1048576 --spec none --expert-residency host \
-  --vision --vision-residency overlay --reasoning-loop conclude --host 0.0.0.0 --port 8080
+  --vision --vision-residency overlay --reasoning-loop conclude --host-kv-mib 20480 --host 0.0.0.0 --port 8080
 ```
 
 - **Experts in host RAM:** `--expert-residency host` pins the 13.1 GiB of routed experts in host memory. The GPU keeps an elastic cache of them: at short context it holds every expert, and as a conversation grows its KV takes the space and the least-used experts are dropped.
   - Short chats decode at 112 tok/s, against 121 for IQ4_XS with every expert on the GPU.
   - A 968K-token document reads in 21 minutes and decodes at 19 tok/s.
+- **A 20 GiB host cache for conversations** (`--host-kv-mib 20480`; the default is 8 GiB):
+  - There is one conversation slot. When another chat takes it, the finished conversation is kept as an image in pinned host RAM, and resumes from there.
+  - At 17 KiB a token, the default 8 GiB holds a conversation of about 230K tokens at most. Past that, a follow-up after another chat reads the whole document again: 141 s at 236K, 21 min at 1M.
+  - With 20 GiB, a 236K follow-up after another chat reused 235,811 tokens and answered in 2.6 s.
+  - A finished conversation is stored twice: where the question ended and where the answer ended. So 20 GiB covers documents up to about 600K. At 618K the follow-up read everything again (592 s).
+  - RAM: 15 GB of pinned experts plus 20 GB of host cache, out of 48 GB.
 - **The 8-bit cache:** 17 KiB a token, up to 17.9 GB at 1M, growing as the conversation does. It costs nothing measurable in quality; 4-bit costs +0.09% NLL at 196K windows.
 - **Context:** 1M tokens. The 736K unit (`inkling2-mini-ninfer.service`, `--max-context 753664`, experts on the GPU) holds 786K without `--vision`.
 - **Vision overlay:** the vision tower lives in pinned host memory and borrows 156 MiB of the GPU only while it encodes an image.

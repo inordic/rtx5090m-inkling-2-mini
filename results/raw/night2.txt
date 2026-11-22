@@ -1,0 +1,70 @@
+slots2-host16g: server did not start: 2026-11-21 21:56:51.313  ERROR startup failed | initializing runtime | 3.21 ms
+2026-11-21 21:56:52.000  ERROR Inkling 2: the KV caches, histories, checkpoints and drafter state of 2 sequence(s) of 1048576 tokens need 35661 MiB beside 512 MiB for the workspace and CUDA graphs, an
+== slots1-host8g: engine | Inkling 2: 1 sequence(s), prompt chunks of 2048 tokens, F16 KV 17893 MiB at most, growing with the sequences beside an elastic expert cache, workspace  context cache | 1 active + 1 cached device states | host 0 states, 8.00 GiB KV | private 2 | shared 7 | anchors 2 
+slots1-host8g {"step": "X turn 1", "ans": "teal-otter-4417", "prompt_n": 235812, "cached": 0, "wall_s": 137.2, "label": "slots1-host8g"}
+slots1-host8g {"step": "Y (other chat)", "ans": "Autumn in Stockholm brings crisp air, sh", "prompt_n": 1228, "cached": 0, "wall_s": 1.9, "label": "slots1-host8g"}
+slots1-host8g {"step": "X turn 2", "ans": "amber-lynx-8023", "prompt_n": 235840, "cached": 0, "wall_s": 141.2, "label": "slots1-host8g"}
+slots1-host8g INTERLEAVE_DONE
+essay greedy dspark=on decode=119.5 acc_len=1.60
+essay greedy dspark=off decode=117.1 acc_len=
+essay t1s1 dspark=on decode=113.6 acc_len=1.50
+essay t1s1 dspark=off decode=116.9 acc_len=
+essay t1s2 dspark=on decode=111.1 acc_len=1.48
+essay t1s2 dspark=off decode=117.0 acc_len=
+python greedy dspark=on decode=156.9 acc_len=2.51
+python greedy dspark=off decode=117.2 acc_len=
+python t1s1 dspark=on decode=138.2 acc_len=2.21
+python t1s1 dspark=off decode=117.1 acc_len=
+python t1s2 dspark=on decode=139.6 acc_len=2.23
+python t1s2 dspark=off decode=117.1 acc_len=
+swedish greedy dspark=on decode=102.0 acc_len=1.39
+swedish greedy dspark=off decode=117.2 acc_len=
+swedish t1s1 dspark=on decode=103.9 acc_len=1.35
+swedish t1s1 dspark=off decode=117.1 acc_len=
+swedish t1s2 dspark=on decode=102.3 acc_len=1.34
+swedish t1s2 dspark=off decode=117.1 acc_len=
+DSPARK_DONE
+== device experts, 262K
+tg128 0 128 - 118.22 ± 0.01 118.22 ± 0.01 n/a n/a 0/0/0 -
+pp10000+tg128 10000 128 2919.30 ± 6.90 108.05 ± 0.01 108.05 ± 0.01 n/a n/a 0/0/0 -
+greedy tc=0: 105.0 tok/s prefill 2.79k
+greedy tc=1: 101.7 tok/s prefill 2.79k
+greedy text: differs at byte 307, of 1194
+dectc 410000 {"L": 410000, "depth": 0.5, "q": 0, "ok": true, "exact": true, "ptok": 387403, "cached": 0, "pp": 1371.6, "tg": 34.9, "tn": 85, "wall": 285.0, "finish": "stop", "reasoning_chars": 259, "ans": "amber-falcon-5506", "want": "amber-falcon-5506", "reasoning_tail": ""}
+dectc 410000 NEEDLE dectc-q4kxl-q8-410000 1/1
+dectc 1000000 {"L": 1000000, "depth": 0.5, "q": 0, "ok": true, "exact": true, "ptok": 967338, "cached": 0, "pp": 781.0, "tg": 15.4, "tn": 141, "wall": 1248.1, "finish": "stop", "reasoning_chars": 464, "ans": "amber-falcon-5506", "want": "amber-falcon-5506", "reasoning_tail": ""}
+dectc 1000000 NEEDLE dectc-q4kxl-q8-1000000 1/1
+DECTC_DONE
+live unit back: active
+NIGHT2_DONE
+== slots1-host20g: engine | Inkling 2: 1 sequence(s), prompt chunks of 2048 tokens, F16 KV 17893 MiB at most, growing with the sequences beside an elastic expert cache, workspace 1254 MiB context cache | 1 active + 1 cached device states | host 0 states, 20.0 GiB KV | private 2 | shared 7 | anchors 2  | RAM used 35 GB
+slots1-host20g {"step": "X turn 1", "ans": "teal-otter-4417", "prompt_n": 235812, "cached": 0, "wall_s": 137.9, "label": "slots1-host20g"}
+slots1-host20g {"step": "Y (other chat)", "ans": "Autumn in Stockholm brings crisp air, sh", "prompt_n": 1228, "cached": 0, "wall_s": 1.9, "label": "slots1-host20g"}
+slots1-host20g {"step": "X turn 2", "ans": "amber-lynx-8023", "prompt_n": 29, "cached": 235811, "wall_s": 2.6, "label": "slots1-host20g"}
+slots1-host20g INTERLEAVE_DONE
+== slots2-512k: engine | Inkling 2: 2 sequence(s), prompt chunks of 2048 tokens, F16 KV 18305 MiB at most, growing with the sequences beside an elastic expert cache, workspace 1256 MiB context cache | 2 active + 2 cached device states | host 0 states, 8.00 GiB KV | private 4 | shared 7 | anchors 2  | RAM used 23 GB
+slots2-512k {"step": "X turn 1", "ans": "teal-otter-4417", "prompt_n": 235812, "cached": 0, "wall_s": 139.4, "label": "slots2-512k"}
+slots2-512k {"step": "Y (other chat)", "ans": "Autumn in Stockholm brings crisp air, sh", "prompt_n": 1228, "cached": 0, "wall_s": 1.7, "label": "slots2-512k"}
+slots2-512k {"step": "X turn 2", "ans": "amber-lynx-8023", "prompt_n": 235840, "cached": 0, "wall_s": 141.3, "label": "slots2-512k"}
+slots2-512k INTERLEAVE_DONE
+live unit back: active
+REUSE_DONE
+{"step": "X turn 1", "ans": "teal-otter-4417", "prompt_n": 618491, "cached": 0, "wall_s": 589.3, "label": "live-host20g-600k"}
+{"step": "Y (other chat)", "ans": "Autumn in Stockholm brings crisp air, sh", "prompt_n": 1228, "cached": 0, "wall_s": 2.4, "label": "live-host20g-600k"}
+{"step": "X turn 2", "ans": "amber-lynx-8023", "prompt_n": 618519, "cached": 0, "wall_s": 592.4, "label": "live-host20g-600k"}
+INTERLEAVE_DONE
+
+{"L": 410000, "turn": 1, "want": "cobalt-heron-1791", "ans": "cobalt-heron-1791", "exact": true, "prompt_tokens": 396359, "cached": 0, "prompt_n": 396359, "ttft_s": 291.8, "wall_s": 294.0, "tg": 42.6}
+{"L": 410000, "turn": 2, "want": "amber-badger-2542", "ans": "amber-badger-2542", "exact": true, "prompt_tokens": 396388, "cached": 0, "prompt_n": 396388, "ttft_s": 297.4, "wall_s": 300.2, "tg": 43.3}
+{"L": 410000, "turn": 3, "want": "violet-badger-1950", "ans": "violet-badger-1950", "exact": true, "prompt_tokens": 396416, "cached": 0, "prompt_n": 396416, "ttft_s": 297.7, "wall_s": 315.5, "tg": 42.7}
+FOLLOWUP_DONE
+{"L": 20000, "turn": 1, "want": "cobalt-heron-1791", "ans": "cobalt-heron-1791", "exact": true, "prompt_tokens": 19396, "cached": 0, "prompt_n": 19396, "ttft_s": 7.9, "wall_s": 217.9, "tg": 99.1}
+{"L": 20000, "turn": 2, "want": "amber-badger-2542", "ans": "amber-badger-2542", "exact": true, "prompt_tokens": 19425, "cached": 19395, "prompt_n": 30, "ttft_s": 0.1, "wall_s": 0.9, "tg": 99.4}
+{"L": 20000, "turn": 3, "want": "violet-badger-1950", "ans": "violet-badger-1950", "exact": true, "prompt_tokens": 19453, "cached": 19424, "prompt_n": 29, "ttft_s": 0.1, "wall_s": 1.3, "tg": 99.3}
+{"L": 20000, "turn": 1, "want": "cobalt-heron-1791", "ans": "cobalt-heron-1791", "exact": true, "prompt_tokens": 19396, "cached": 19395, "prompt_n": 1, "ttft_s": 0.1, "wall_s": 2.1, "tg": 99.3}
+{"L": 20000, "turn": 2, "want": "amber-badger-2542", "ans": "amber-badger-2542", "exact": true, "prompt_tokens": 19619, "cached": 19600, "prompt_n": 19, "ttft_s": 0.1, "wall_s": 0.8, "tg": 99.4}
+{"L": 20000, "turn": 3, "want": "violet-badger-1950", "ans": "violet-badger-1950", "exact": true, "prompt_tokens": 19704, "cached": 19685, "prompt_n": 19, "ttft_s": 0.1, "wall_s": 16.9, "tg": 99.6}
+{"L": 100000, "turn": 1, "want": "cobalt-heron-1791", "ans": "cobalt-heron-1791", "exact": true, "prompt_tokens": 91835, "cached": 0, "prompt_n": 91835, "ttft_s": 39.7, "wall_s": 40.7, "tg": 80.0}
+{"L": 100000, "turn": 2, "want": "amber-badger-2542", "ans": "amber-badger-2542", "exact": true, "prompt_tokens": 91864, "cached": 91834, "prompt_n": 30, "ttft_s": 0.3, "wall_s": 2.9, "tg": 80.5}
+{"L": 230000, "turn": 1, "want": "cobalt-heron-1791", "ans": "cobalt-heron-1791", "exact": true, "prompt_tokens": 220373, "cached": 0, "prompt_n": 220373, "ttft_s": 127.5, "wall_s": 129.1, "tg": 59.5}
+{"L": 230000, "turn": 2, "want": "amber-badger-2542", "ans": "amber-badger-2542", "exact": true, "prompt_tokens": 220402, "cached": 0, "prompt_n": 220402, "ttft_s": 128.7, "wall_s": 149.1, "tg": 59.4}

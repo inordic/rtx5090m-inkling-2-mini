@@ -16,7 +16,7 @@ WorkingDirectory=/opt/inkling
 ExecStart=/opt/inkling/engine/ninfer-all/ninfer-serve \
   /opt/models/inkling/ninfer/Inkling-2-Mini-UD-Q4_K_XL-ninfer-v3.ninfer \
   --model-id inkling2-mini --max-context 1048576 --spec none --expert-residency host --vision --vision-residency overlay \
-  --reasoning-loop conclude \
+  --reasoning-loop conclude --host-kv-mib 20480 \
   --host 0.0.0.0 --port 8080
 Restart=on-failure
 RestartSec=10

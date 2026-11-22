@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-22, night run
+
+- **A 20 GiB host cache in the 1M unit** (`--host-kv-mib 20480`). A follow-up on a long document after another chat now resumes, for documents up to about 600K: 236K resumed in 2.6 s instead of 141 s. Before, everything over about 230K was read again.
+- **Measured, not adopted:**
+  - DSpark: +34% on code, but −11 to −13% on Swedish.
+  - Two 512K slots: they don't help clients that drop their reasoning.
+  - A tensor-core decode kernel: slower; decode at depth is close to the memory floor.
+- **Report:** [research/2026-11-22-night-run.md](research/2026-11-22-night-run.md), with six research notes in [research/2026-11-21-night2/](research/2026-11-21-night2/).
+
 ## 2026-11-21, late evening
 
 - **Quality first:** the 1M unit now serves UD-Q4_K_XL with an 8-bit KV cache, instead of UD-IQ4_XS with 4-bit. NLL −0.11% at a 196K window and −0.09% at 32K. 6/6 on decoy and two-step retrieval at 200K and 500K. Exact at 387K and 968K. 2–4% slower on short chats and long prompts, and 7–21% slower decoding deep in the context.
