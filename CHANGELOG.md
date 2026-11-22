@@ -7,6 +7,7 @@
   - DSpark: +34% on code, but −11 to −13% on Swedish.
   - Two 512K slots: they don't help clients that drop their reasoning.
   - A tensor-core decode kernel: slower; decode at depth is close to the memory floor.
+- **Swedish by reasoning effort:** low ranked best in a blind test (12 of 24 trios best; mean rank 1.79 against 2.00 for high) and is about 40% faster. Recommended as the default; not applied.
 - **Report:** [research/2026-11-22-night-run.md](research/2026-11-22-night-run.md), with six research notes in [research/2026-11-21-night2/](research/2026-11-21-night2/).
 
 ## 2026-11-21, late evening

@@ -70,3 +70,18 @@ The same test set, 21 Nov 2026, against the serving unit:
 - **The test set can't separate them.** All the differences are single samples at temperature 1.0. The test set is saturated, so the measured difference between the setups is the loss and KLD (see [README.md](README.md#quality-first-weights--kv--window)).
 - **Swedish is unchanged.** It still doesn't know "glida in på en räkmacka". The midsommar poems rhyme ("ljus / hus", "lund / grund"), and one translation gets close to the idiom ("Det regnar i hällregn"), with the other off ("Det regnar som häll").
 
+### Swedish writing by reasoning effort (22 Nov, night)
+
+The twelve open Swedish prompts (`items_sv2` o01–o08 and w01, w02, w03, w06), two samples each, at reasoning effort high (the template's default), low and none, on the served setup. A separate model ranked each trio blind as a Swedish editor would, without the key ([`bench/quality/sv_effort.py`](../bench/quality/sv_effort.py), [`raw/sv_effort_judgments.json`](raw/sv_effort_judgments.json), [`raw/sv_effort_key.json`](raw/sv_effort_key.json)).
+
+| Effort | Mean rank (1 = best) | Ranked best | Ranked worst | Median tokens | Median seconds |
+|---|---:|---:|---:|---:|---:|
+| **low** | **1.79** | **12** | 7 | 369 | 3.5 |
+| high | 2.00 | 6 | 6 | 623 | 5.8 |
+| none | 2.17 | 6 | 10 | 419 | 3.8 |
+
+- **What the best answers had:** short and plain, with real idioms ("Det ösregnar", "käka något", "så himla kul").
+- **What the worst had:** calques ("Det regnar som katt och hund", "Jag skriver för att informera om"), gender errors ("en diskfel", "en idiom"), coined words and stray English. The longer the answer, the more errors.
+- **Effort can't fix missing knowledge:** none of the six answers explained "glida in på en räkmacka". It means getting something without effort.
+- **What it means:** low effort is the better default for Swedish chat. It is also about 40% faster. Agent and coding clients can still ask for `high` per request. The sample is small, 24 trios.
+
