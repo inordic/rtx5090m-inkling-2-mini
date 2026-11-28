@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-28, README restructured + status update
+
+- README rewritten into a structured overview (what we run / performance / quality / models / findings / layout / caveats); all original measurements unchanged.
+- Status corrections verified against upstream on 2026-11-28: vLLM [#69028](https://github.com/vllm-project/vllm/pull/69028) and SGLang [#51926](https://github.com/sgl-project/sglang/pull/51926) are **merged** (2026-11-21 / 2026-11-26); NInfer-all has newer releases (2026-11-27.x, 2026-11-28.3 at `4d266023`); Unsloth's GGUF repo moved to `8078d149` (2026-11-23) with a UD-Q4_K_M variant and `Mainline_Support/`.
+- DSpark finding updated: on NInfer-all 2026-11-27.5 with `--spec dspark`, 25–30% draft acceptance and a 165 tok/s short-chat decode peak vs 112 without (see [results/2026-11-28-bitworks-unbound-v3.md](results/2026-11-28-bitworks-unbound-v3.md)).
+
 ## 2026-11-28, BitWorks cluster update (CT227, Unbound v3)
 
 - New engine build **NInfer-all 2026-11-27.5** with **DSpark on** (`--spec dspark`),
