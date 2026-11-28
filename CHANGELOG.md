@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-11-28, BitWorks cluster update (CT227, Unbound v3)
+
+- New engine build **NInfer-all 2026-11-27.5** with **DSpark on** (`--spec dspark`),
+  serving `nokeepai/Inkling-2-Mini-Unbound-v3-Q4_K_M` at 786K context, q8_0 KV,
+  experts in host RAM. Measured on the same RTX 5090 Laptop GPU:
+  prefill 3,849 / 10,580 / 3,567 tok/s at 2K / 10K / 120K prompts; decode
+  110–112 tok/s short context (165 peak), 74.8 at 120K. DSpark acceptance
+  25–30%. Details and raw numbers:
+  [results/2026-11-28-bitworks-unbound-v3.md](results/2026-11-28-bitworks-unbound-v3.md).
+
 ## 2026-11-22, night run
 
 - **A 20 GiB host cache in the 1M unit** (`--host-kv-mib 20480`). A follow-up on a long document after another chat now resumes, for documents up to about 600K: 236K resumed in 2.6 s instead of 141 s. Before, everything over about 230K was read again.
