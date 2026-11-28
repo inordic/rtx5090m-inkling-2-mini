@@ -29,18 +29,18 @@ All measurements on an RTX 5090 Laptop GPU: mobile GB203, 24 GB GDDR7, 896 GB/s,
 
 Same GPU, one request. Raw data in [`results/`](results/).
 
-| | llama.cpp: Unsloth build + our 5 patches | NInfer-all 2026-11-21.2 as released | **This repo: NInfer-all + patches** |
-|---|---:|---:|---:|
-| Context that fits | 512K (Q4_K_XL); 1M with 3-bit weights | ~210K (F16 KV only) | **736K with images; 1M with experts in RAM** |
-| Prefill, 2K / 10K prompt | 1,897 / 1,618 tok/s | 3,263 / 2,630 | **3,223 / 2,907** |
-| Decode, short chat | 80 tok/s | 122 | **121** |
-| Prefill, ~124K prompt | 1,297 (120K, f16 KV) | 652 | **1,767** |
-| Prefill, ~387K prompt | 704 (470K) | does not fit | **1,445 (4.5 min)** |
-| Prefill, ~968K prompt | 433 (37 min, 3-bit) | does not fit | **812 (20 min)** |
-| Decode deep in context | 39 @230K, 26 @470K, 14.5 @968K | 58 @124K | **78 @124K, 48 @387K, 24 @968K** |
-| KV-cache quality cost (mean NLL) | q4_0: KLD +0.0036 | none (F16) | **+0.05% (4-bit), +0.03% (8-bit)** |
+| | llama.cpp: Unsloth build + our 5 patches | NInfer-all 2026-11-21.2 as released | **This repo: NInfer-all + patches** | NInfer-all 2026-11-27.5 + DSpark (Unbound v3, 2026-11-28) |
+|---|---:|---:|---:|---:|
+| Context that fits | 512K (Q4_K_XL); 1M with 3-bit weights | ~210K (F16 KV only) | **736K with images; 1M with experts in RAM** | 786K with images |
+| Prefill, 2K / 10K prompt | 1,897 / 1,618 tok/s | 3,263 / 2,630 | **3,223 / 2,907** | 3,849 / 10,580 |
+| Decode, short chat | 80 tok/s | 122 | **121** | 112 (165 peak with DSpark) |
+| Prefill, ~124K prompt | 1,297 (120K, f16 KV) | 652 | **1,767** | 3,567 (120K) |
+| Prefill, ~387K prompt | 704 (470K) | does not fit | **1,445 (4.5 min)** | not measured |
+| Prefill, ~968K prompt | 433 (37 min, 3-bit) | does not fit | **812 (20 min)** | not measured |
+| Decode deep in context | 39 @230K, 26 @470K, 14.5 @968K | 58 @124K | **78 @124K, 48 @387K, 24 @968K** | 74.8 @120K |
+| KV-cache quality cost (mean NLL) | q4_0: KLD +0.0036 | none (F16) | **+0.05% (4-bit), +0.03% (8-bit)** | q8_0 (same as 8-bit column) |
 
-Notes on the table: the right-hand column is the faster IQ4_XS/4-bit setup; the served Q4_K_XL/8-bit setup is compared against it under [Quality](#quality). The 2K/10K rows use the same IQ4_XS weights in every column. Long-prompt rows are retrieval runs; every answer was exact. The released NInfer-all can't hold long contexts, so its long-prompt numbers come from our 8-bit KV build with the released attention kernels. Unsloth's released builds run out of memory between 64K and 128K.
+Notes on the table: the third column is the faster IQ4_XS/4-bit setup; the served Q4_K_XL/8-bit setup is compared against it under [Quality](#quality). The 2K/10K rows use the same IQ4_XS weights in the first three columns. Long-prompt rows are retrieval runs; every answer was exact. The released NInfer-all can't hold long contexts, so its long-prompt numbers come from our 8-bit KV build with the released attention kernels. Unsloth's released builds run out of memory between 64K and 128K. The fourth column is the Unbound-v3 Q4_K_M weights on NInfer-all 2026-11-27.5 with DSpark on and q8_0 KV, measured 2026-11-28 on the same GPU ([results/2026-11-28-bitworks-unbound-v3.md](results/2026-11-28-bitworks-unbound-v3.md)). Raw data for all columns is in [`results/`](results/).
 
 **Unbound v3 on a newer engine (2026-11-28):** NInfer-all 2026-11-27.5 + DSpark on, Q4_K_M weights, 786K context: prefill 3,849 / 10,580 / 3,567 tok/s at 2K / 10K / 120K prompts, decode 110–112 tok/s (165 peak), 74.8 tok/s at 120K. See [results/2026-11-28-bitworks-unbound-v3.md](results/2026-11-28-bitworks-unbound-v3.md).
 
